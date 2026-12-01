@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>走進小兔子書坊｜兒童文學第六組 3D 踏查</title>
+<meta name="description" content="用第一人稱走進桃園平鎮的小兔子書坊，看中央大學兒童文學課第六組的書店踏查與店主訪談">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = 'js';</script>
+</head>
+<body>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div id="start" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="start-card">
+    <h1 id="start-title">走進小兔子書坊</h1>
+    <p class="lede">桃園平鎮的兒童書店，我們把踏查看到的事放回店裡的每個角落</p>
+    <button id="enter" class="btn" type="button" disabled>載入中</button>
+    <dl class="keys">
+      <div><dt>電腦</dt><dd>W A S D 或方向鍵走路，按住滑鼠拖曳轉頭，靠近兔子標記按 E</dd></div>
+      <div><dt>手機</dt><dd>左下角方向鈕走路，手指在畫面上滑動轉頭，靠近兔子標記點按鈕</dd></div>
+    </dl>
+  </div>
+</div>
+
+<header id="hud" hidden>
+  <a class="wordmark" href="#content">小兔子書坊</a>
+  <button id="guide-btn" class="chip" type="button" aria-expanded="false" aria-controls="guide">導覽</button>
+</header>
+
+<nav id="guide" aria-label="展點導覽" hidden>
+  <h2>想先看哪裡</h2>
+  <ol id="guide-list"></ol>
+  <button id="read-all" class="textbtn" type="button">改用文字版閱讀</button>
+</nav>
+
+<button id="prompt" class="btn" type="button" hidden></button>
+
+<div id="dpad" hidden>
+  <button type="button" data-k="f" aria-label="往前走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l8 12H4z"/></svg></button>
+  <button type="button" data-k="l" aria-label="往左走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l12-8v16z"/></svg></button>
+  <button type="button" data-k="b" aria-label="往後走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L4 6h16z"/></svg></button>
+  <button type="button" data-k="r" aria-label="往右走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12L6 20V4z"/></svg></button>
+</div>
+
+<aside id="panel" aria-labelledby="panel-title" hidden>
+  <button id="panel-close" class="chip" type="button">關閉</button>
+  <div id="panel-body" tabindex="-1"></div>
+</aside>
+
+<main id="content">
+  <header class="doc-head">
+    <h1>小兔子書坊踏查</h1>
+    <p>國立中央大學「兒童文學」課程第六組，2026 年 11 月 7 日到桃園平鎮的小兔子書坊踏查並訪問店主黃淑貞</p>
+    <button id="back-3d" class="btn" type="button" hidden>回到 3D 書坊</button>
+  </header>
+
+  <article id="st-door" data-name="門口">
+    <h2>因為買不到繪本而開的店</h2>
+    <p>小兔子書坊約在 2011 年開張。創辦人黃淑貞照顧兩個孩子的時候，發現住家附近沒有專賣兒童繪本的書店，就自己開了一間。剛開始附近居民對繪本書店不熟，來客不多，後來靠說故事和親子共讀活動，慢慢成了社區裡的閱讀空間</p>
+    <figure><img src="assets/exterior.jpg" alt="小兔子書坊門口，藍色招牌、綠色門窗和成排盆栽" loading="lazy" width="1200" height="701"><figcaption>藍色招牌、綠色門窗，台階上一排盆栽</figcaption></figure>
+    <dl class="facts">
+      <div><dt>地址</dt><dd>桃園市平鎮區民族路二段193巷15弄61號</dd></div>
+      <div><dt>電話</dt><dd>03-281-1931</dd></div>
+      <div><dt>選書</dt><dd>兒童繪本、青少年文學</dd></div>
+    </dl>
+  </article>
+
+  <article id="st-counter" data-name="櫃檯黑板">
+    <h2>黑板上寫著最近的活動</h2>
+    <p>櫃檯有咖啡機和杯子，牆上的黑板記著近期的講座和工作坊。書坊辦的活動不只在店裡，也走進學校和社區</p>
+    <ul class="pairs">
+      <li><b>龍岡國中校園書展</b>把書帶進校園，讓青少年就近翻書</li>
+      <li><b>新住民繪本工作坊〈跨越海洋的畫筆〉</b>用繪本說家鄉的顏色和母語故事</li>
+      <li><b>以兒少文學為起點的性別思辨</b>從繪本談性暴力與性別二元</li>
+      <li><b>神奇漢藥房＋松脂膏手作</b>故事搭配漢方手作</li>
+      <li><b>走讀速寫工作坊</b>在中壢街上邊走邊畫</li>
+    </ul>
+    <figure><img src="assets/counter.jpg" alt="櫃檯前封面朝外擺放的繪本" loading="lazy" width="1024" height="887"><figcaption>櫃檯前的桌面以繪本為主</figcaption></figure>
+  </article>
+
+  <article id="st-books" data-name="繪本桌">
+    <h2>店裡的書分成四種</h2>
+    <p>我們照書的樣子和有沒有閱讀輔助，把現場看到的藏書分成四類，相近的類型多半放在同一區</p>
+    <table>
+      <thead><tr><th>類型</th><th>放在哪</th><th>例子</th></tr></thead>
+      <tbody>
+        <tr><td>繪本</td><td>門口的書櫃，位置矮</td><td>《鏡子面具》《鬼王鍾馗》</td></tr>
+        <tr><td>注音輔助讀物</td><td>角落的高長櫃</td><td>《西遊記》《仲夏夜之夢》</td></tr>
+        <tr><td>漫畫</td><td>零散，數量少</td><td>《聽黑鳥歌唱》、尋寶記系列</td></tr>
+        <tr><td>無注音文字讀物</td><td>繪本上方的高處</td><td>《彼得與他的寶貝》</td></tr>
+      </tbody>
+    </table>
+    <p class="note">依踏查當天所見概略分類，並非完整藏書統計</p>
+  </article>
+
+  <article id="st-shelf" data-name="中央書櫃">
+    <h2>矮的地方留給孩子</h2>
+    <p>木書櫃頂部放小說和散文，較低的層架放繪本和科普圖書，不少書封面朝外，孩子看封面就能挑。店不大，矮櫃沒辦法全留給兒童文學，中央的淺綠色矮櫃放的是散文、飲食文化和心理成長的書</p>
+    <p>角落有幾張矮椅子，踏查那天不少小朋友就坐在書架旁翻書</p>
+    <figure><img src="assets/woodshelf.jpg" alt="木書櫃，上層是文學書，下層是封面朝外的繪本" loading="lazy" width="1000" height="826"><figcaption>上層給大人，下層給孩子</figcaption></figure>
+    <figure><img src="assets/mintshelf.jpg" alt="淺綠色矮書櫃，上面有六角形木書架" loading="lazy" width="961" height="1000"><figcaption>中央的淺綠色矮櫃</figcaption></figure>
+  </article>
+
+  <article id="st-table" data-name="靠窗圓桌">
+    <h2>圓桌上的遷徙故事</h2>
+    <p>書坊底部靠窗的圓桌放繪本、圖像小說和青少年小說，《抵岸》《遷徙者》《逃難者》都在講遷徙或逃難。書大多封面朝上平放，有些用木架立起來，走近就能看到每一本的封面</p>
+    <figure><img src="assets/roundtable.jpg" alt="鋪著格子桌巾的圓桌，上面平放許多繪本" loading="lazy" width="800" height="1000"><figcaption>格子桌巾上的繪本和圖像小說</figcaption></figure>
+    <p>圓桌旁的牆上是高低錯落的彩色方格書架，低的格子放圖文書</p>
+    <figure><img src="assets/cubes.jpg" alt="黃色牆面上的彩色方格書架和小兔子書坊招牌" loading="lazy" width="1000" height="959"><figcaption>牆上的方格書架</figcaption></figure>
+  </article>
+
+  <article id="st-brick" data-name="磚牆書架">
+    <h2>兩本書，兩種讀法</h2>
+    <h3>《鏡子面具》</h3>
+    <p>怯弱的女孩戴上能映出他人面容的面具，因此受到大家喜愛，謠言和惡意出現後，她得決定要不要摘下來。畫面用了大量灰暗色調，結局開放。我們選它，是因為繪本也能談自我認同這麼沉的題目</p>
+    <h3>《西遊記》兒童版</h3>
+    <p>注音加上圖文搭配，把篇幅龐大的古典小說變成孩子讀得動的冒險故事，是店裡注音輔助讀物的代表</p>
+    <figure><img src="assets/brickshelf.jpg" alt="中間有紅磚背板的木書架，頂端坐著一隻布偶" loading="lazy" width="750" height="1000"><figcaption>紅磚背板的書架，頂端坐著布偶</figcaption></figure>
+  </article>
+
+  <article id="st-art" data-name="原畫牆">
+    <h2>牆上是《東谷沙飛》的原畫</h2>
+    <p>踏查那天店裡正在展《東谷沙飛：山的孩子笛昂》的原畫。東谷沙飛是布農族對玉山的稱呼，店主說她也是讀了這本書才知道</p>
+    <blockquote>
+      <p>我們居住在臺灣，我們居然都沒有聽過東谷沙飛</p>
+      <p>如果透過這一本觸發出原來玉山有不同的名稱，我們就不會以我們漢人的角度在看玉山，我們還會用布農族的角度去看玉山</p>
+      <footer>黃淑貞</footer>
+    </blockquote>
+    <figure><img src="assets/artphoto.jpg" alt="綠色櫃子上靠牆擺放的裱框原畫" loading="lazy" width="1200" height="675"><figcaption>靠在綠色櫃子上的原畫</figcaption></figure>
+    <figure class="cover"><img src="assets/c-tongku.jpg" alt="《東谷沙飛：山的孩子笛昂》封面" loading="lazy" width="473" height="640"></figure>
+  </article>
+
+  <article id="st-talk" data-name="訪談桌">
+    <h2>在這張桌子訪問淑貞老師</h2>
+    <p>我們從她怎麼走進兒童文學問起，一路聊到 AI 時代文字還能做什麼</p>
+    <p><a class="btn" id="video-link" href="https://www.youtube.com/watch?v=GhjYa9ddyU4" target="_blank" rel="noopener">到 YouTube 看訪談影片</a></p>
+    <blockquote><p>在淺顯的背後，其實有一個很深的脈絡，能讓大人回到一種很純粹的視野去</p><footer>談兒童文學的淺語</footer></blockquote>
+    <blockquote><p>繪本不是教你標準答案，而是教你「怎麼去思考」</p><footer>談教育意義</footer></blockquote>
+    <blockquote><p>那個標籤其實是我們先貼上去的。當你拿掉那個標籤，就只剩下「人」</p><footer>談性別與差異</footer></blockquote>
+    <blockquote><p>在現在 AI 的時代來講，知識已經很廉價了。閱讀與故事更重點的是，它可以帶給我這個人更多的情感觸動</p><footer>談 AI 時代的閱讀</footer></blockquote>
+    <blockquote><p>從來都不是一開始就設定好要做什麼，都是走到哪、算到哪，慢慢做、慢慢微調</p><footer>談經營書店</footer></blockquote>
+  </article>
+
+  <article id="st-picks" data-name="屋形書架">
+    <h2>訪談裡提到的五本書</h2>
+    <p>粉紅和淺藍的屋形書架，低層放繪本和圖文書，孩子伸手就拿得到。這裡放的是淑貞老師在訪談中講到的書</p>
+    <ul class="covers">
+      <li><img src="assets/c-frederick.jpg" alt="《田鼠阿佛》封面" loading="lazy" width="499" height="640"><b>《田鼠阿佛》</b>她當媽媽後讀的第一本繪本，讀完覺得「原來繪本這麼神」</li>
+      <li><img src="assets/c-qianyu.jpg" alt="《淺語的藝術》封面" loading="lazy" width="457" height="640"><b>《淺語的藝術》</b>林良談兒童文學，淺白的語言是大人想過一輪才寫得出來的</li>
+      <li><img src="assets/c-boy.jpg" alt="《穿裙子的男孩》封面" loading="lazy" width="451" height="640"><b>《穿裙子的男孩》</b>五六年級讀書會讀的書，有孩子說噁心，她從這句話開始談標籤</li>
+      <li><img src="assets/c-butterfly.jpg" alt="《蝴蝶結》封面" loading="lazy" width="297" height="334"><b>《蝴蝶結》</b>她寫的繪本，劉憬樺繪圖，背景是 RCA 事件，書裡刻意不提 RCA</li>
+      <li><img src="assets/c-shanzhong.jpg" alt="《山中》封面" loading="lazy" width="384" height="640"><b>《山中》</b>字很少的繪本，她當場翻給我們看，要我們自己說出看到什麼</li>
+    </ul>
+  </article>
+
+  <article id="st-team" data-name="第六組">
+    <h2>第六組，七個人</h2>
+    <figure><img src="assets/group.jpg" alt="第六組組員和店主黃淑貞在書坊裡的合照" loading="lazy" width="1400" height="788"><figcaption>踏查當天和淑貞老師合照</figcaption></figure>
+    <table>
+      <thead><tr><th>組員</th><th>負責</th></tr></thead>
+      <tbody>
+        <tr><td>呂沛珍</td><td>組長、訪談主持、影片剪輯</td></tr>
+        <tr><td>楊采穎</td><td>書籍調查</td></tr>
+        <tr><td>黃鴻幸</td><td>事前調查</td></tr>
+        <tr><td>阮嫀翊</td><td>空間與紀錄</td></tr>
+        <tr><td>何彩綺</td><td>推廣與連結</td></tr>
+        <tr><td>王婕霏</td><td>訪談紀錄</td></tr>
+        <tr><td>劉庭伃</td><td>報告統整</td></tr>
+      </tbody>
+    </table>
+    <h3>參考資料</h3>
+    <ul class="refs">
+      <li>人間福報〈走進獨立書店 桃園小兔子書坊 不用逼 孩子自然愛閱讀〉</li>
+      <li>自由時報〈前進桃園獨立書店！－8之1－小兔子書坊〉</li>
+      <li>遠見雜誌城市學〈用繪本說桃園在地故事！小兔子書坊串聯平鎮的人與土地〉</li>
+      <li>典藏 ARTouch〈書店職人閱讀中：小兔子書坊〉</li>
+      <li>公共電視小兔子書坊介紹</li>
+    </ul>
+    <p class="note">書籍封面來自各出版社，店內照片由第六組拍攝</p>
+  </article>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
