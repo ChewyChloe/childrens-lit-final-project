@@ -161,12 +161,12 @@ async function start() {
     const lines = title.split('|'); lines.forEach((l, i) => g.fillText(l, 128, 150 + (i - (lines.length - 1) / 2) * 54));
     g.fillRect(40, 300, 176, 4);
   });
-  function chair(x, z, ry, color, seatH = 0.45) {
+  function chair(x, z, ry, color, seatH = 0.45, ghost = false) {
     const g = new THREE.Group();
     const add = (w, h, d, px, py, pz) => { const m = new THREE.Mesh(unit, mat(color)); m.scale.set(w, h, d); m.position.set(px, py + h / 2, pz); m.castShadow = true; m.receiveShadow = true; g.add(m); };
     add(0.42, 0.06, 0.42, 0, seatH, 0); add(0.42, 0.5, 0.05, 0, seatH + 0.06, -0.19);
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(0.04, seatH, 0.04, a * 0.18, 0, b * 0.18);
-    g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); collide(x - 0.22, x + 0.22, z - 0.22, z + 0.22);
+    g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); if (!ghost) collide(x - 0.22, x + 0.22, z - 0.22, z + 0.22);
   }
   function plant(x, y, z, s = 1) {
     cyl(0.1 * s, 0.075 * s, 0.16 * s, C.terracotta, x, y, z, 10);
@@ -198,63 +198,177 @@ async function start() {
   }
   const glass = new THREE.MeshBasicMaterial({ color: 0xdff3fb, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
 
-  /* ---------- 地板、牆、天花板 ---------- */
-  const floor = plane(9, 7, new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }), 0, 0, 0, 0, -Math.PI / 2);
-  const pave = plane(40, 14, new THREE.MeshStandardMaterial({ map: brickTex(40, 14, '#b9705a'), roughness: 0.95 }), 0, -0.16, 10.4, 0, -Math.PI / 2);
-  plane(60, 40, mat(0x9aa39a), 0, -0.17, -22, 0, -Math.PI / 2);          // 後方街道地面
-  box(9.6, 0.16, 0.9, 0xd8d2c4, 0, -0.16, 3.95);                         // 門口台階
-  box(11.4, 0.1, 7.3, 0xfbf7e6, 0, H, 0, { cast: true });                // 天花板
-
-  // 南牆（正面）：門和兩側的窗
-  const DOOR = { a: 0.6, b: 2.0, y0: 0, y1: 2.25, door: true };
-  wallX(3.5, -5.7, 5.7, [
-    { a: -3.9, b: -0.2, y0: 0.85, y1: 2.15, m: 3 }, DOOR, { a: 2.6, b: 4.0, y0: 0.85, y1: 2.15, m: 1 },
-  ], 0xf6f1dc, new THREE.MeshStandardMaterial({ map: plankTex(1), color: 0xffffff, roughness: 0.9 }), -1, 4.6);
-  collide(-5.7, DOOR.a, 3.38, 3.62); collide(DOOR.b, 5.7, 3.38, 3.62);
-  // 北牆（店底）：靠窗
-  wallX(-3.5, -4.5, 4.5, [{ a: 0.9, b: 4.0, y0: 1.0, y1: 2.2, m: 3 }], C.wall, 0xe9e4d2, 1);
-  collide(-4.6, 4.6, -3.62, -3.38);
-  // 西牆（白色木板）、東牆（黃）
-  box(0.12, H, 7, new THREE.MeshStandardMaterial({ map: plankTex(14), roughness: 0.9 }), -4.56, 0, 0, { cast: true });
-  box(0.12, H, 7, C.wall, 4.56, 0, 0);
-  collide(-4.7, -4.44, -3.6, 3.6); collide(4.44, 4.7, -3.6, 3.6);
-  // 建築外側往兩邊延伸，擋住視線
-  box(1.2, 4.6, 7.2, 0xe9e4d2, -5.15, 0, 0); box(1.2, 4.6, 7.2, 0xe9e4d2, 5.15, 0, 0);
+  /* ---------- 地板、牆、天花板（左淺右深，後牆分三段） ---------- */
+  const woodFloor = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 });
+  plane(6.6, 6.2, woodFloor, 0, 0, -0.1, 0, -Math.PI / 2);
+  plane(40, 12, new THREE.MeshStandardMaterial({ map: brickTex(40, 12, '#b9705a'), roughness: 0.95 }), 0, -0.16, 9, 0, -Math.PI / 2);
+  plane(60, 30, mat(0x8fa58c), 0, -0.17, -18, 0, -Math.PI / 2);
+  box(7.2, 0.16, 0.8, 0xd8d2c4, 0, -0.16, 3.4);                           // 門口台階
+  box(9.4, 0.1, 6.5, 0xfbf7e6, 0, H, -0.1);                               // 天花板
+  const plankIn = new THREE.MeshStandardMaterial({ map: plankTex(9), roughness: 0.9 });
+  // 正面：三扇窗、斜柱、綠門、一扇窗
+  const DOOR = { a: 0.6, b: 1.9, y0: 0, y1: 2.25, door: true };
+  wallX(3.0, -4.6, 4.6, [
+    { a: -2.95, b: -2.1, y0: 0.85, y1: 2.1 }, { a: -1.95, b: -1.1, y0: 0.85, y1: 2.1 }, { a: -0.95, b: -0.1, y0: 0.85, y1: 2.1 },
+    DOOR, { a: 2.25, b: 3.0, y0: 0.85, y1: 2.1 },
+  ], 0xf3efe2, new THREE.MeshStandardMaterial({ map: plankTex(1), color: 0xffffff, roughness: 0.9 }), -1, 4.4);
+  collide(-4.6, DOOR.a, 2.9, 3.1); collide(DOOR.b, 4.6, 2.9, 3.1);
+  box(1.3, 4.4, 6.3, 0xe9e4d2, -4.03, 0, -0.15); box(1.3, 4.4, 6.3, 0xe9e4d2, 4.03, 0, -0.15);       // 左右鄰棟
+  box(2.78, H, 2.1, 0xe9e4d2, -2.03, 0, -2.29); box(1.78, H, 1.18, 0xe9e4d2, 2.53, 0, -2.73);       // 店外的兩個角
+  // 室內牆面（薄板貼在外牆內側）
+  box(0.06, H, 4.2, plankIn, -3.33, 0, 0.9, { cast: false });              // 左：白木板牆
+  box(2.7, H, 0.06, C.wall, -1.95, 0, -1.23, { cast: false });             // 紅磚書架那面
+  box(0.06, H, 2.0, C.wall, -0.63, 0, -2.2, { cast: false });              // 凹區左牆
+  box(0.06, H, 1.1, C.wall, 1.63, 0, -2.65, { cast: false });              // 凹區右牆
+  box(1.7, H, 0.06, C.wall, 2.45, 0, -2.13, { cast: false });              // 時鐘牆
+  box(0.06, H, 5.1, C.wall, 3.33, 0, 0.45, { cast: false });               // 右：櫃檯後的黃牆
+  wallX(-3.2, -0.6, 1.6, [{ a: 0.0, b: 1.1, y0: 0.06, y1: 2.2, m: 2 }], C.wall, 0xe9e4d2, 1);   // 最裡面：玻璃門
+  collide(-3.4, -3.3, -1.3, 3.0); collide(-3.4, -0.6, -1.4, -1.2); collide(-0.7, -0.6, -3.3, -1.2); collide(-0.7, 1.7, -3.4, -3.2);
+  collide(1.6, 1.7, -3.3, -2.1); collide(1.6, 3.4, -2.2, -2.1); collide(3.3, 3.4, -2.2, 3.0);
+  for (const s of [-1, 1]) {   // 玻璃門兩側的白窗簾
+    const cur = plane(0.34, 2.15, new THREE.MeshStandardMaterial({ color: 0xf7f5ee, transparent: true, opacity: 0.9, side: THREE.DoubleSide }), 0.55 + s * 0.42, 1.13, -3.1);
+    cur.castShadow = false;
+  }
+  for (const [x, z, s] of [[-0.2, -4.6, 2.4], [0.9, -5.0, 3], [1.9, -4.4, 2.2], [0.4, -6.2, 3.4]]) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5 * s, 0), mat(C.leaf)); m.position.set(x, 0.9 * s * 0.6, z); scene.add(m); }
   // 打開的綠色門扇
   for (const s of [-1, 1]) {
-    const hinge = s < 0 ? DOOR.a : DOOR.b;
-    const g = new THREE.Group(); g.position.set(hinge, 0, 3.6); g.rotation.y = s * 1.25;
+    const hinge = s < 0 ? DOOR.a : DOOR.b, LW = 0.65;
+    const g = new THREE.Group(); g.position.set(hinge, 0, 3.1); g.rotation.y = s * 1.25;
     const leaf = (w, h, d, px, py, pz, m) => { const b = new THREE.Mesh(unit, m); b.scale.set(w, h, d); b.position.set(px, py + h / 2, pz); b.castShadow = true; g.add(b); };
     const gm = mat(C.green);
-    leaf(0.07, 2.18, 0.05, -s * 0.035, 0, 0, gm); leaf(0.07, 2.18, 0.05, -s * 0.665, 0, 0, gm);
-    for (const y of [0, 0.7, 1.4, 2.11]) leaf(0.7, 0.07, 0.05, -s * 0.35, y, 0, gm);
-    leaf(0.05, 2.18, 0.04, -s * 0.35, 0, 0, gm);
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 2.1), glass); gl.position.set(-s * 0.35, 1.09, 0); g.add(gl);
+    leaf(0.07, 2.18, 0.05, -s * 0.035, 0, 0, gm); leaf(0.07, 2.18, 0.05, -s * (LW - 0.035), 0, 0, gm);
+    for (const y of [0, 0.7, 1.4, 2.11]) leaf(LW, 0.07, 0.05, -s * LW / 2, y, 0, gm);
+    leaf(0.05, 2.18, 0.04, -s * LW / 2, 0, 0, gm);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(LW - 0.08, 2.1), glass); gl.position.set(-s * LW / 2, 1.09, 0); g.add(gl);
     scene.add(g);
   }
 
   /* ---------- 店外 ---------- */
-  const signTex = textTex(2048, 220, '#6fb9d6', (g) => {
-    g.font = `700 150px ${FONT}`; g.lineJoin = 'round'; g.strokeStyle = '#2f6f8c'; g.lineWidth = 14; g.strokeText('小兔子書坊', 1024, 112);
-    g.fillStyle = '#ffffff'; g.fillText('小兔子書坊', 1024, 112);
-    g.font = `700 62px ${FONT}`; g.fillStyle = '#ffffff'; g.fillText('Bunny Book', 330, 118); g.fillText('Store', 1700, 118);
+  const signTex = textTex(2048, 260, '#6fb9d6', (g) => {
+    g.font = `700 170px ${FONT}`; g.lineJoin = 'round'; g.strokeStyle = '#2f6f8c'; g.lineWidth = 14; g.strokeText('小兔子書坊', 1024, 132);
+    g.fillStyle = '#ffffff'; g.fillText('小兔子書坊', 1024, 132);
+    g.font = `700 70px ${FONT}`; g.fillText('Bunny Book', 300, 138);
   });
-  plane(9.4, 1.0, new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }), 0, 3.05, 3.66);
-  box(9.6, 0.08, 0.5, 0x8cc3d8, 0, 3.56, 3.75);
-  for (const [x, s] of [[-4.2, 1.2], [-3.4, 0.9], [-2.7, 1.3], [-1.9, 1], [-0.9, 0.85], [0.1, 1.1], [2.5, 1.2], [3.2, 0.9], [3.9, 1.3], [4.4, 1]]) plant(x, 0, 3.95 + rand() * 0.2, s);
-  box(0.9, 0.04, 0.5, C.woodLight, -3.2, 0.62, 4.6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(0.05, 0.62, 0.05, C.woodLight, -3.2 + a * 0.4, 0, 4.6 + b * 0.2);
-  collide(-3.7, -2.7, 4.3, 4.9);
-  for (let i = 0; i < 4; i++) addBook(-3.45 + i * 0.17, 0.66, 4.6, 0.15, 0.012, 0.21, pick(BOOK_COLORS), rand() * 0.4 - 0.2);
-  // 對街的房子，只是讓窗外有景深
-  for (const [x, w, h, c] of [[-9, 6, 7, 0xd9d4c7], [-2, 7, 9, 0xcfc8ba], [6, 6, 6.5, 0xe0d8c8], [13, 7, 8, 0xd3cdbf]]) box(w, h, 5, c, x, 0, -16, { cast: false });
-  for (const [x, w, h, c] of [[-11, 7, 8, 0xd9d4c7], [-3, 7, 10, 0xd6cdbd], [5, 7, 7, 0xcfc8ba], [13, 8, 9, 0xe0d8c8]]) box(w, h, 5, c, x, 0, 21, { cast: false });
+  plane(6.9, 0.88, new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }), 0, 2.86, 3.17);
+  box(7.1, 0.08, 0.5, 0x8cc3d8, 0, 3.32, 3.25);
+  { const p = box(0.2, 2.4, 0.2, 0xf2efe6, 0.28, 0, 3.25); p.rotation.z = -0.07; }     // 門左邊的斜柱
+  for (const [x, s] of [[-2.9, 1.1], [-2.3, 0.9], [-1.7, 1.2], [-1.1, 0.95], [-0.5, 1.1], [2.4, 1.1], [2.95, 0.9]]) plant(x, 0, 3.4 + rand() * 0.15, s);
+  for (const [x, w, h, c] of [[-11, 7, 8, 0xd9d4c7], [-3, 7, 10, 0xd6cdbd], [5, 7, 7, 0xcfc8ba], [13, 8, 9, 0xe0d8c8]]) box(w, h, 5, c, x, 0, 19, { cast: false });
 
-  /* ---------- 櫃檯、黑板、繪本桌 ---------- */
-  box(0.6, 1.0, 2.8, new THREE.MeshStandardMaterial({ map: plankTex(6), roughness: 0.9 }), 3.6, 0, 0.8);
-  box(0.7, 0.05, 2.9, C.woodLight, 3.6, 1.0, 0.8);
-  collide(3.3, 3.9, -0.6, 2.2);
-  box(0.28, 0.36, 0.3, 0x3a3a3a, 3.65, 1.05, -0.2); cyl(0.05, 0.05, 0.08, 0xd9d9d9, 3.65, 1.41, -0.2, 12);  // 咖啡機
-  for (let i = 0; i < 4; i++) cyl(0.04, 0.03, 0.09, [0xffffff, C.pink, C.blue, 0xf6d55c][i], 3.55 + (i % 2) * 0.12, 1.05, 0.25 + Math.floor(i / 2) * 0.12, 12);
+  /* ---------- 左邊白木板牆：布簾、屋形書架、掛畫木架、綠櫃、暗門 ---------- */
+  box(0.03, 2.3, 0.36, 0xf7f5ee, -3.27, 0.1, 2.8, { cast: false });
+  function house(cz, w, h, color, skip = []) {
+    const lv = Math.max(2, Math.round(h / 0.38));
+    const s = shelf({ cx: -3.15, cz, len: w, depth: 0.3, h, levels: lv, color, rot: 1, face: 1, hb: [0.2, 0.28], skip });
+    for (const d of [-1, 1]) { const r = box(0.3, 0.03, w * 0.74, color, -3.15, h + w * 0.22, cz + d * w * 0.25); r.rotation.x = d * 0.72; }
+    return s;
+  }
+  const h1 = house(2.34, 0.52, 1.95, C.blue, [3]), h2 = house(1.82, 0.48, 1.6, C.pink, [2]); house(1.41, 0.3, 1.1, C.blue);
+  const pickTex = ['c-frederick', 'c-qianyu', 'c-boy', 'c-butterfly', 'c-shanzhong'].map(photo);
+  cover(pickTex[0], -3.08, h1.gap * 3 + 0.03, 2.45, Math.PI / 2, 0.24); cover(pickTex[1], -3.08, h1.gap * 3 + 0.03, 2.23, Math.PI / 2, 0.24);
+  cover(pickTex[2], -3.08, h2.gap * 2 + 0.03, 1.92, Math.PI / 2, 0.24); cover(pickTex[4], -3.08, h2.gap * 2 + 0.03, 1.72, Math.PI / 2, 0.24);
+  for (const y of [1.72, 2.12]) {   // 牆上兩層掛畫的木架
+    box(0.03, 0.34, 1.0, C.woodLight, -3.28, y, 1.2); box(0.08, 0.03, 1.0, C.woodLight, -3.25, y, 1.2);
+    for (let i = 0; i < 3; i++) { box(0.02, 0.24, 0.26, 0xfaf8f2, -3.24, y + 0.04, 0.88 + i * 0.32); box(0.022, 0.16, 0.18, [0xd98a4e, 0x6d8f6a, 0x8aa7c4, 0xc96f6f, 0xe2c15a, 0x7a6f8f][(i + (y > 2 ? 3 : 0))], -3.238, y + 0.08, 0.88 + i * 0.32); }
+  }
+  shelf({ cx: -3.09, cz: 0.45, len: 1.6, depth: 0.42, h: 1.15, levels: 3, color: C.mint, rot: 1, face: 1 });
+  const cabTex = textTex(1024, 160, '#bfe3cf', (g) => { g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 112px ${FONT}`; g.fillText('小兔子書坊', 512, 84); });
+  box(0.02, 0.24, 1.62, C.mint, -2.875, 0.9, 0.45, { cast: false });
+  plane(1.5, 0.22, new THREE.MeshStandardMaterial({ map: cabTex, roughness: 0.85 }), -2.862, 1.02, 0.45, Math.PI / 2);
+  { // 綠櫃上靠牆的裱框原畫
+    const g = new THREE.Group();
+    const fr = new THREE.Mesh(unit, mat(C.woodLight)); fr.scale.set(1.0, 0.52, 0.04); fr.castShadow = true; g.add(fr);
+    const mt = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.46), mat(0xfaf8f2)); mt.position.z = 0.021; g.add(mt);
+    const ar = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.372), new THREE.MeshStandardMaterial({ map: photo('art'), roughness: 0.7 })); ar.position.z = 0.023; g.add(ar);
+    g.position.set(-3.2, 1.15 + 0.26, 0.6); g.rotation.set(-0.16, Math.PI / 2, 0, 'YXZ'); scene.add(g);
+    const g2 = new THREE.Group();
+    const f2 = new THREE.Mesh(unit, mat(C.woodLight)); f2.scale.set(0.4, 0.5, 0.04); g2.add(f2);
+    const a2 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.42), new THREE.MeshStandardMaterial({ map: canvasTex(128, 168, (c, w, h) => { c.fillStyle = '#f3efe4'; c.fillRect(0, 0, w, h); c.fillStyle = '#d98a4e'; c.beginPath(); c.arc(50, 116, 60, 0, 7); c.fill(); c.fillStyle = '#b7c96a'; c.fillRect(30, 0, 70, 30); c.fillStyle = '#6d6a64'; c.fillRect(0, 40, 60, 40); }) })); a2.position.z = 0.021; g2.add(a2);
+    g2.position.set(-3.2, 1.15 + 0.25, -0.1); g2.rotation.set(-0.16, Math.PI / 2, 0, 'YXZ'); scene.add(g2);
+  }
+  // 暗門：和牆同樣的白木板，只多一圈門縫和小把手
+  box(0.02, 2.02, 0.74, 0xb9b4a8, -3.295, 0, -0.76, { cast: false }); box(0.025, 1.99, 0.7, plankIn, -3.29, 0, -0.76, { cast: false });
+  cyl(0.02, 0.02, 0.05, 0x9a8f7a, -3.26, 1.0, -0.48, 10).rotation.z = Math.PI / 2;
+
+  /* ---------- 紅磚書架那面牆 ---------- */
+  shelf({ cx: -2.27, cz: -1.05, len: 0.55, depth: 0.3, h: 2.1, levels: 5, color: C.wood });
+  for (let i = 0; i < 4; i++) plane(0.2, 0.26, mat([0xf4f1e6, 0xe9e2cf, 0xf7f3ea, 0xe4dcc8][i]), -1.994, 1.9 - i * 0.33, -1.05, Math.PI / 2);   // 側面的剪報
+  shelf({ cx: -1.72, cz: -1.04, len: 0.45, depth: 0.32, h: 2.2, levels: 6, color: C.wood });
+  shelf({ cx: -0.9, cz: -1.04, len: 0.45, depth: 0.32, h: 2.2, levels: 6, color: C.wood });
+  box(0.37, 0.95, 0.3, 0xf4e7a6, -1.31, 0, -1.04);
+  box(0.37, 1.22, 0.05, new THREE.MeshStandardMaterial({ map: brickTex(1, 2.5), roughness: 0.95 }), -1.31, 0.95, -1.16);
+  box(0.37, 0.03, 0.3, C.wood, -1.31, 0.95, -1.04); box(0.37, 0.03, 0.3, C.wood, -1.31, 1.5, -1.04); box(0.37, 0.05, 0.3, C.wood, -1.31, 2.15, -1.04);
+  collide(-1.95, -0.68, -1.2, -0.88);
+  { const fur = mat(0xd9c2a3), dress = mat(0x3e3a48);
+    const sp = (r, x, y, z, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); s.position.set(x, y, z); s.castShadow = true; scene.add(s); return s; };
+    sp(0.13, -1.31, 2.34, -1.02, dress); sp(0.1, -1.31, 2.53, -0.99, fur);
+    for (const dx of [-0.05, 0.05]) { const e = sp(0.035, -1.31 + dx, 2.67, -0.99, fur); e.scale.y = 2.6; const l = sp(0.04, -1.31 + dx * 1.6, 2.2, -0.87, fur); l.scale.y = 2.8; } }
+
+  /* ---------- 兩張頭尾相接的大桌 ---------- */
+  const tableAt = (cz, len, color) => { box(1.0, 0.06, len, color, -1.8, 0.7, cz); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(0.07, 0.7, 0.07, color, -1.8 + a * 0.43, 0, cz + b * (len / 2 - 0.07)); collide(-2.3, -1.3, cz - len / 2, cz + len / 2); };
+  tableAt(0.45, 1.4, C.woodDark); tableAt(1.79, 1.24, C.woodLight);
+  chair(-1.8, -0.5, 0, C.red, 0.45, true);                                         // 店長受訪時坐的位置
+  for (const z of [0.15, 0.75]) { chair(-2.52, z, Math.PI / 2, C.red, 0.45, true); chair(-1.08, z, -Math.PI / 2, C.red, 0.45, true); }
+  for (const z of [1.5, 2.08]) { chair(-2.52, z, Math.PI / 2, C.white, 0.45, true); chair(-1.08, z, -Math.PI / 2, C.white, 0.45, true); }
+  cyl(0.04, 0.04, 0.1, 0xb7a4dd, -1.6, 0.76, 0.05, 14); cyl(0.04, 0.04, 0.1, 0xf5c3cf, -1.6, 0.86, 0.05, 14); cyl(0.03, 0.035, 0.035, 0xf5c3cf, -1.6, 0.96, 0.05, 12);
+  box(0.2, 0.012, 0.14, 0xffffff, -1.95, 0.76, 0.05, { ry: 0.3 }); box(0.13, 0.012, 0.012, 0x2b4c9b, -1.92, 0.772, 0.03, { ry: 0.9 });
+
+  /* ---------- 窗下木檯面、電視、圓凳 ---------- */
+  box(3.0, 0.05, 0.28, C.woodLight, -1.4, 0.8, 2.84); collide(-2.9, 0.1, 2.7, 3.0);
+  box(0.62, 0.38, 0.04, 0x2b2b2b, -2.45, 0.87, 2.86, { ry: 0.15 }); box(0.56, 0.32, 0.045, 0x4a6a8a, -2.45, 0.9, 2.86, { ry: 0.15 });
+  for (const x of [-2.65, -0.95, -0.45]) { cyl(0.15, 0.15, 0.04, C.woodLight, x, 0.42, 2.5, 18); cyl(0.03, 0.05, 0.42, C.woodLight, x, 0, 2.5, 8); }
+  plant(-0.2, 0.85, 2.84, 0.7);
+  for (const [x, c] of [[-1.7, 0xd98a4e], [-1.3, 0x7fa7c9], [-0.8, 0x8fb37a]]) { const f = box(0.3, 0.24, 0.03, C.woodLight, x, 0.85, 2.9); f.rotation.x = 0.2; const a = box(0.24, 0.18, 0.032, c, x, 0.88, 2.89); a.rotation.x = 0.2; }
+
+  /* ---------- 店中間：長板凳、兩座木書櫃、淺綠矮櫃和六角架 ---------- */
+  box(0.33, 0.05, 2.0, C.woodLight, -0.21, 0.4, 0.9); for (const z of [0.05, 0.9, 1.75]) box(0.3, 0.4, 0.05, C.woodLight, -0.21, 0, z);
+  collide(-0.38, -0.05, -0.1, 1.9);
+  shelf({ cx: 0.25, cz: 0.9, len: 2.2, depth: 0.5, h: 1.3, levels: 3, color: C.wood, rot: 1, both: true });
+  box(0.5, 1.3, 0.03, C.wood, 0.25, 0, 0.9);
+  shelf({ cx: 0.25, cz: -0.675, len: 0.85, depth: 0.5, h: 0.9, levels: 2, color: C.mint, rot: 1, both: true });
+  { const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 6, 1, true), mat(C.woodLight, { side: THREE.DoubleSide }));
+    hex.rotation.z = Math.PI / 2; hex.rotation.x = Math.PI / 6; hex.position.set(0.25, 0.9 + 0.3, -0.72); hex.castShadow = true; scene.add(hex);
+    for (let i = 0; i < 6; i++) addBook(0.25, 0.93, -0.87 + i * 0.05, 0.15, 0.2 + rand() * 0.05, 0.04, pick(BOOK_COLORS)); }
+  const allCovers = [...pickTex, photo('c-tongku')];
+  [['鏡子|面具', '#5d5a66'], ['西遊記', '#c8572f'], ['鬼王|鍾馗', '#b03a2e'], ['聽黑鳥|歌唱', '#2a4d7a']].forEach(([t, bg], i) => cover(colorCover(t, bg), 0.25, 1.33, 0.2 + i * 0.45, i % 2 ? Math.PI / 2 : -Math.PI / 2, 0.22, -0.2));
+
+  /* ---------- 中間凹進去那一區：圓桌、方格書架、布簾門 ---------- */
+  { const side = checkerTex.clone(); side.wrapS = side.wrapT = THREE.RepeatWrapping; side.repeat.set(8, 0.6); side.needsUpdate = true;
+    const top = checkerTex.clone(); top.wrapS = top.wrapT = THREE.RepeatWrapping; top.repeat.set(2.4, 2.4); top.needsUpdate = true;
+    const sm = new THREE.MeshStandardMaterial({ map: side, roughness: 0.9 }), tm = new THREE.MeshStandardMaterial({ map: top, roughness: 0.9 });
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.57, 0.2, 32), [sm, tm, sm]); t.position.set(0.5, 0.64, -2.45); t.castShadow = true; t.receiveShadow = true; scene.add(t); }
+  cyl(0.05, 0.05, 0.54, C.woodDark, 0.5, 0, -2.45, 12); cyl(0.26, 0.3, 0.04, C.woodDark, 0.5, 0, -2.45, 16);
+  collide(0.1, 0.9, -2.85, -2.05);
+  const flatM = (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
+  [['抵岸', '#6b5a3c'], ['遷徙者', '#2c2c2c'], ['逃難者', '#7a3b2e'], [null, 4], [null, 5]].forEach(([t, bg], i) => {
+    const a = i / 5 * Math.PI * 2 + 0.4, r = 0.32;
+    const m = plane(0.18, 0.25, flatM(t ? colorCover(t, bg) : allCovers[bg]), 0.5 + Math.cos(a) * r, 0.745 + i * 0.001, -2.45 + Math.sin(a) * r, 0, -Math.PI / 2); m.rotation.z = a + 1.2; m.castShadow = true;
+  });
+  cover(colorCover('抵岸', '#6b5a3c'), 0.5, 0.74, -2.5, 0.5, 0.26, -0.25);
+  for (const [z, y, s, c] of [[-1.75, 1.2, 0.44, C.blue], [-2.3, 1.75, 0.42, C.pink], [-1.8, 2.0, 0.36, 0xf6e08a], [-2.75, 1.15, 0.42, 0xf6e08a], [-2.85, 1.85, 0.38, C.blue]]) {
+    box(0.2, 0.03, s, c, -0.5, y, z); box(0.2, 0.03, s, c, -0.5, y + s - 0.03, z); box(0.2, s, 0.03, c, -0.5, y, z - s / 2 + 0.015); box(0.2, s, 0.03, c, -0.5, y, z + s / 2 - 0.015);
+    let u = z - s / 2 + 0.05; while (u < z + s * 0.15) { const t = 0.025 + rand() * 0.03; addBook(-0.5, y + 0.03, u + t / 2, 0.14, s * 0.5 + rand() * s * 0.2, t, pick(BOOK_COLORS)); u += t + 0.002; }
+  }
+  const pinkSign = textTex(512, 128, '#f6c5d3', (g) => { g.fillStyle = '#5a3b46'; g.font = `700 78px ${FONT}`; g.fillText('小兔子書坊', 256, 66); });
+  plane(1.0, 0.25, new THREE.MeshStandardMaterial({ map: pinkSign }), -0.595, 2.55, -2.3, Math.PI / 2);
+  box(0.03, 2.05, 0.74, 0x26303f, 1.59, 0, -2.65, { cast: false }); box(0.02, 1.25, 0.7, 0x4b6a9a, 1.57, 0.8, -2.65, { cast: false });   // 布簾門
+
+  /* ---------- 時鐘牆：時鐘和第六組合照 ---------- */
+  { const ck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 28), [mat(C.woodDark), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#f3ead6'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#3a2f24'; g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 24); g.moveTo(64, 64); g.lineTo(92, 74); g.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#3a2f24'; g.fillRect(64 + Math.cos(a) * 52 - 2, 64 + Math.sin(a) * 52 - 2, 4, 4); } }) }), mat(C.woodDark)]);
+    ck.rotation.x = Math.PI / 2; ck.position.set(3.0, 2.15, -2.08); scene.add(ck); }
+  box(0.98, 0.6, 0.03, C.woodLight, 2.25, 1.42, -2.08);
+  plane(0.9, 0.506, new THREE.MeshStandardMaterial({ map: photo('group'), roughness: 0.7 }), 2.25, 1.72, -2.06);
+
+  /* ---------- 右邊：櫃檯、放書的木檯面、牆上的黑板冷氣壁櫃 ---------- */
+  box(0.55, 1.0, 3.25, new THREE.MeshStandardMaterial({ map: plankTex(7), roughness: 0.9 }), 2.475, 0, -0.325);
+  box(0.62, 0.05, 3.3, C.woodLight, 2.475, 1.0, -0.325);
+  box(0.36, 0.04, 3.0, C.woodLight, 2.0, 0.7, -0.3); box(0.34, 0.03, 3.0, C.woodLight, 2.0, 0.3, -0.3);
+  for (const z of [-1.76, -0.3, 1.16]) box(0.34, 0.7, 0.04, C.woodLight, 2.0, 0, z);
+  collide(1.82, 2.75, -1.95, 1.3);
+  for (let i = 0; i < 9; i++) cover(i % 3 === 1 ? allCovers[(i + 1) % 6] : colorCover(['月亮|上的書', '', '小雞的|秘密', '生氣的|男人', '', '西遊記', '仲夏夜|之夢', '', '尋寶記'][i], ['#2a4d7a', '', '#e2b33c', '#3f8f84', '', '#c8572f', '#7a5a9a', '', '#b0672e'][i]), 2.1, 0.74, -1.6 + i * 0.33, -Math.PI / 2, 0.27, -0.3);
+  { let u = -1.7; while (u < 1.1) { const t = 0.02 + rand() * 0.03; addBook(2.0, 0.33, u + t / 2, 0.24, 0.22 + rand() * 0.08, t, pick(BOOK_COLORS)); u += t + 0.002; } }
+  box(0.3, 0.36, 0.28, 0x3a3a3a, 2.5, 1.05, -1.0); cyl(0.05, 0.05, 0.08, 0xd9d9d9, 2.5, 1.41, -1.0, 12);      // 咖啡機
+  for (let i = 0; i < 4; i++) cyl(0.04, 0.03, 0.09, [0xffffff, C.pink, C.blue, 0xf6d55c][i], 2.42 + (i % 2) * 0.12, 1.05, -0.5 + Math.floor(i / 2) * 0.12, 12);
   const boardTex = textTex(1024, 640, '#2e4a3c', (g) => {
     g.fillStyle = '#f4f1e4'; g.font = `700 78px ${FONT}`; g.fillText('近期活動', 512, 80);
     g.font = `700 50px ${FONT}`; g.textAlign = 'left';
@@ -263,113 +377,66 @@ async function start() {
       g.beginPath(); g.arc(70, 190 + i * 88, 9, 0, 7); g.fill();
     });
   });
-  box(0.05, 1.15, 1.9, C.woodDark, 4.47, 1.3, 0.8);
-  plane(1.76, 1.02, new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.95 }), 4.44, 1.875, 0.8, -Math.PI / 2);
-  // 櫃檯前的繪本桌
-  box(0.7, 0.05, 2.0, C.woodLight, 2.95, 0.7, 0.6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(0.06, 0.7, 0.06, C.woodLight, 2.95 + a * 0.3, 0, 0.6 + b * 0.92);
-  collide(2.6, 3.3, -0.4, 1.6);
-
-  /* ---------- 中央木書櫃、淺綠矮櫃 ---------- */
-  shelf({ cx: 0.3, cz: 0.58, len: 1.8, depth: 0.5, h: 1.5, levels: 4, color: C.wood, both: true, skip: [1] });
-  const mint = shelf({ cx: -1.75, cz: -0.65, len: 1.7, depth: 0.5, h: 0.95, levels: 3, color: C.mint, both: true });
-  { // 六角形木書架
-    const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 6, 1, true), mat(C.woodLight, { side: THREE.DoubleSide }));
-    hex.rotation.x = Math.PI / 2; hex.rotation.y = Math.PI / 6; hex.position.set(-2.2, 0.95 + 0.36, -0.65); hex.castShadow = true; scene.add(hex);
-    for (let i = 0; i < 7; i++) addBook(-2.38 + i * 0.05, 0.99, -0.65, 0.04, 0.2 + rand() * 0.06, 0.16, pick(BOOK_COLORS));
-    for (let i = 0; i < 9; i++) addBook(-1.6 + i * 0.045, 0.98, -0.65, 0.035, 0.2 + rand() * 0.07, 0.17, pick(BOOK_COLORS));
+  box(0.04, 0.92, 1.42, C.woodDark, 3.28, 1.45, -0.35);
+  plane(1.34, 0.84, new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.95 }), 3.255, 1.91, -0.35, -Math.PI / 2);
+  box(0.24, 0.28, 0.95, 0xf5f5f2, 3.18, 2.2, 0.85); box(0.02, 0.04, 0.8, 0xd0d0cc, 3.06, 2.22, 0.85);            // 冷氣
+  for (const [z, c] of [[-1.5, 0xf7f4ec], [0.85, C.wood]]) {                                                    // 左右各一個壁櫃
+    box(0.2, 0.5, 0.8, c, 3.2, 1.45, z); box(0.22, 0.03, 0.84, c, 3.19, 1.95, z); box(0.18, 0.02, 0.76, 0xe8e2d2, 3.19, 1.68, z);
+    for (let i = 0; i < 4; i++) cyl(0.04, 0.035, 0.08, [0xffffff, 0xc96f6f, 0x8aa7c4, 0xe2c15a][i], 3.12, i < 2 ? 1.48 : 1.7, z - 0.25 + (i % 2) * 0.45 + 0.02, 10);
   }
+  // 門邊的海報櫃和乾洗手
+  shelf({ cx: 3.13, cz: 2.25, len: 1.05, depth: 0.34, h: 1.6, levels: 4, color: C.wood, rot: 1, face: -1, fill: 0.6 });
+  for (const [z, c] of [[1.95, 0x2a4d7a], [2.5, 0x3f8f84]]) plane(0.4, 0.55, mat(c), 2.955, 1.25, z, -Math.PI / 2);
+  box(0.12, 0.2, 0.1, 0xffffff, 2.9, 0.95, 2.82);
 
-  /* ---------- 靠窗圓桌、彩色方格書架 ---------- */
-  { const side = checkerTex.clone(); side.wrapS = side.wrapT = THREE.RepeatWrapping; side.repeat.set(10, 0.6); side.needsUpdate = true;
-    const top = checkerTex.clone(); top.wrapS = top.wrapT = THREE.RepeatWrapping; top.repeat.set(3, 3); top.needsUpdate = true;
-    const sm = new THREE.MeshStandardMaterial({ map: side, roughness: 0.9 }), tm = new THREE.MeshStandardMaterial({ map: top, roughness: 0.9 });
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.22, 32), [sm, tm, sm]); t.position.set(0.3, 0.65, -2.4); t.castShadow = true; t.receiveShadow = true; scene.add(t); }
-  cyl(0.05, 0.05, 0.54, C.woodDark, 0.3, 0, -2.4, 12); cyl(0.3, 0.34, 0.04, C.woodDark, 0.3, 0, -2.4, 16);
-  collide(-0.4, 1.0, -3.1, -1.7);
-  const cubes = [[-1.25, 1.2, 0.5, C.blue], [-0.75, 1.8, 0.46, C.pink], [-1.3, 2.05, 0.4, 0xf6e08a], [-0.5, 1.2, 0.46, 0xf6e08a], [0.2, 1.9, 0.44, C.blue], [0.35, 1.3, 0.36, C.pink]];
-  for (const [x, y, s, c] of cubes) {
-    box(s, 0.03, 0.22, c, x, y, -3.34); box(s, 0.03, 0.22, c, x, y + s - 0.03, -3.34);
-    box(0.03, s, 0.22, c, x - s / 2 + 0.015, y, -3.34); box(0.03, s, 0.22, c, x + s / 2 - 0.015, y, -3.34);
-    let u = x - s / 2 + 0.05; while (u < x + s * 0.15) { const t = 0.025 + rand() * 0.03; addBook(u + t / 2, y + 0.03, -3.34, t, s * 0.5 + rand() * s * 0.2, 0.15, pick(BOOK_COLORS)); u += t + 0.002; }
-  }
-  const pinkSign = textTex(512, 128, '#f6c5d3', (g) => { g.fillStyle = '#5a3b46'; g.font = `700 78px ${FONT}`; g.fillText('小兔子書坊', 256, 66); });
-  plane(1.2, 0.3, new THREE.MeshStandardMaterial({ map: pinkSign }), -0.3, 2.56, -3.41);
 
-  /* ---------- 磚牆書架 ---------- */
-  shelf({ cx: 4.3, cz: -1.75, len: 0.7, depth: 0.34, h: 2.3, levels: 6, color: C.wood, rot: 1, face: -1 });
-  shelf({ cx: 4.3, cz: -2.95, len: 0.7, depth: 0.34, h: 2.3, levels: 6, color: C.wood, rot: 1, face: -1 });
-  box(0.3, 1.0, 0.5, 0xf4e7a6, 4.3, 0, -2.35);
-  box(0.06, 1.25, 0.5, new THREE.MeshStandardMaterial({ map: brickTex(1, 2.5), roughness: 0.95 }), 4.42, 1.0, -2.35);
-  box(0.3, 0.03, 0.5, C.wood, 4.3, 1.0, -2.35); box(0.3, 0.03, 0.5, C.wood, 4.3, 1.55, -2.35); box(0.3, 0.05, 0.5, C.wood, 4.3, 2.25, -2.35);
-  collide(4.1, 4.5, -3.3, -1.4);
-  { // 頂端的布偶
-    const fur = mat(0xd9c2a3), dress = mat(0x3e3a48);
-    const sp = (r, x, y, z, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); s.position.set(x, y, z); s.castShadow = true; scene.add(s); return s; };
-    sp(0.13, 4.25, 2.44, -2.35, dress); sp(0.1, 4.22, 2.63, -2.35, fur);
-    for (const dz of [-0.05, 0.05]) { const e = sp(0.035, 4.22, 2.77, -2.35 + dz, fur); e.scale.y = 2.6; const l = sp(0.04, 4.1, 2.3, -2.35 + dz * 1.6, fur); l.scale.y = 2.8; }
-  }
-  chair(3.75, -2.35, Math.PI / 2, C.white);
-
-  /* ---------- 西牆：綠色櫃子和原畫、文學書壁架 ---------- */
-  const cab = shelf({ cx: -4.22, cz: -1.0, len: 2.4, depth: 0.45, h: 1.15, levels: 3, color: C.mint, rot: 1, face: 1 });
-  const cabTex = textTex(1024, 160, '#bfe3cf', (g) => { g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 112px ${FONT}`; g.fillText('小兔子書坊', 512, 84); });
-  plane(2.4, 0.26, new THREE.MeshStandardMaterial({ map: cabTex, roughness: 0.85 }), -3.985, 1.02, -1.0, Math.PI / 2);
-  box(2.44, 0.26, 0.02, C.mint, -3.99, 0.89, -1.0, { ry: Math.PI / 2, cast: false });
-  const artTex = photo('art');
-  { // 靠牆的裱框原畫
-    const g = new THREE.Group();
-    const fr = new THREE.Mesh(unit, mat(C.woodLight)); fr.scale.set(1.75, 0.86, 0.04); g.add(fr);
-    const mt = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.76), mat(0xfaf8f2)); mt.position.z = 0.021; g.add(mt);
-    const ar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.62), new THREE.MeshStandardMaterial({ map: artTex, roughness: 0.7 })); ar.position.z = 0.023; g.add(ar);
-    g.position.set(-4.36, 1.15 + 0.43, -0.75); g.rotation.set(-0.16, Math.PI / 2, 0, 'YXZ'); fr.castShadow = true; scene.add(g);
-    const g2 = new THREE.Group();
-    const f2 = new THREE.Mesh(unit, mat(C.woodLight)); f2.scale.set(0.62, 0.8, 0.04); g2.add(f2);
-    const a2 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.68), new THREE.MeshStandardMaterial({ map: canvasTex(128, 174, (c, w, h) => { c.fillStyle = '#f3efe4'; c.fillRect(0, 0, w, h); c.fillStyle = '#d98a4e'; c.beginPath(); c.arc(50, 120, 62, 0, 7); c.fill(); c.fillStyle = '#b7c96a'; c.fillRect(30, 0, 70, 30); c.fillStyle = '#6d6a64'; c.fillRect(0, 40, 60, 40); }) })); a2.position.z = 0.021; g2.add(a2);
-    g2.position.set(-4.36, 1.15 + 0.4, -1.95); g2.rotation.set(-0.16, Math.PI / 2, 0, 'YXZ'); scene.add(g2);
-  }
-  box(0.2, 0.03, 2.2, C.woodDark, -4.4, 1.55, 1.9);                        // 壁架
-  box(0.03, 0.14, 2.2, C.woodDark, -4.31, 1.55, 1.9);
-  [['動物|農莊', '#7a2e2e'], ['人鼠|之間', '#3d4a52'], ['科學|怪人', '#8b927d'], ['異鄉客', '#f1efe9', '#222'], ['暴風雪', '#e9eef2', '#2a6aa8']].forEach(([t, bg, fg], i) => {
-    cover(colorCover(t, bg, fg), -4.38, 1.6, 2.75 - i * 0.42, Math.PI / 2, 0.36, -0.12);
-  });
-
-  /* ---------- 屋形書架（店主提到的書） ---------- */
-  function house(cx, w, h, color) {
-    const s = shelf({ cx, cz: -3.3, len: w, depth: 0.32, h, levels: Math.round(h / 0.36), color, hb: [0.2, 0.28], skip: [Math.round(h / 0.36) - 2] });
-    for (const d of [-1, 1]) { const r = box(w * 0.74, 0.03, 0.32, color, cx + d * w * 0.25, h + w * 0.22, -3.3); r.rotation.z = -d * 0.72; }
-    return s;
-  }
-  const h1 = house(-3.9, 0.95, 1.85, C.pink), h2 = house(-2.95, 0.85, 1.5, C.blue);
-  const pickTex = ['c-frederick', 'c-qianyu', 'c-boy', 'c-butterfly', 'c-shanzhong'].map(photo);
-  cover(pickTex[0], -4.15, h1.gap * 3 + 0.03, -3.22, 0, 0.26); cover(pickTex[1], -3.85, h1.gap * 3 + 0.03, -3.22, 0, 0.26); cover(pickTex[2], -3.58, h1.gap * 3 + 0.03, -3.22, 0, 0.26);
-  cover(pickTex[3], -3.12, h2.gap * 2 + 0.03, -3.22, 0, 0.24); cover(pickTex[4], -2.8, h2.gap * 2 + 0.03, -3.22, 0, 0.26);
-  // 第六組的合照
-  box(0.98, 0.6, 0.03, C.woodLight, -2.05, 1.38, -3.4);
-  plane(0.9, 0.506, new THREE.MeshStandardMaterial({ map: photo('group'), roughness: 0.7 }), -2.05, 1.68, -3.38);
-
-  /* ---------- 訪談的大桌子 ---------- */
-  box(2.0, 0.06, 1.1, C.woodDark, -2.6, 0.72, 1.9); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(0.08, 0.72, 0.08, C.woodDark, -2.6 + a * 0.9, 0, 1.9 + b * 0.45);
-  collide(-3.6, -1.6, 1.35, 2.45);
-  chair(-3.1, 1.1, 0, C.red); chair(-2.1, 1.1, 0, C.red); chair(-3.1, 2.7, Math.PI, C.red); chair(-2.1, 2.7, Math.PI, C.red);
-  cyl(0.04, 0.04, 0.1, 0xb7a4dd, -2.25, 0.78, 1.95, 14); cyl(0.04, 0.04, 0.1, 0xf5c3cf, -2.25, 0.88, 1.95, 14); cyl(0.03, 0.035, 0.035, 0xf5c3cf, -2.25, 0.98, 1.95, 12);  // 粉紫色水壺
-  box(0.2, 0.012, 0.14, 0xffffff, -2.75, 0.78, 2.05, { ry: 0.3 }); box(0.13, 0.012, 0.012, 0x2b4c9b, -2.72, 0.792, 2.03, { ry: 0.9 });        // 筆記和筆
-
-  /* ---------- 窗邊長台 ---------- */
-  box(3.7, 0.05, 0.32, C.woodLight, -2.05, 0.8, 3.26); collide(-3.9, -0.2, 3.1, 3.4);
-  plant(-3.5, 0.85, 3.26, 0.9); plant(-0.6, 0.85, 3.26, 0.8);
-  box(0.5, 0.36, 0.03, C.woodLight, -1.6, 0.85, 3.3, { ry: 0.0 }); box(0.42, 0.28, 0.035, 0x6f8f6a, -1.6, 0.89, 3.3);
-
-  /* ---------- 桌上與圓桌上的繪本 ---------- */
-  const allCovers = [...pickTex, photo('c-tongku')];
-  for (let i = 0; i < 6; i++) cover(i % 2 ? allCovers[(i + 2) % 6] : colorCover(['月亮|上的書', '生氣的|男人', '小雞的|秘密', '鬼王|鍾馗', '鏡子|面具', '西遊記'][i], ['#2a4d7a', '#3f8f84', '#e2b33c', '#b03a2e', '#5d5a66', '#c8572f'][i]), 2.82, 0.76, -0.25 + i * 0.34, -Math.PI / 2, 0.3, -0.35);
-  for (let i = 0; i < 5; i++) addBook(3.1, 0.75, -0.2 + i * 0.4, 0.2, 0.014 + rand() * 0.02, 0.26, pick(BOOK_COLORS), rand() * 0.3);
-  const flatM = (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
-  [['抵岸', '#6b5a3c'], ['遷徙者', '#2c2c2c'], ['逃難者', '#7a3b2e'], ['山中', null], ['東谷沙飛', null], ['田鼠阿佛', null]].forEach(([t, bg], i) => {
-    const a = i / 6 * Math.PI * 2 + 0.4, r = 0.46;
-    const tex = bg ? colorCover(t, bg) : allCovers[[4, 5, 0][i - 3]];
-    const m = plane(0.22, 0.3, flatM(tex), 0.3 + Math.cos(a) * r, 0.775 + i * 0.001, -2.4 + Math.sin(a) * r, 0, -Math.PI / 2); m.rotation.z = a + 1.2; m.castShadow = true;
-  });
-  cover(colorCover('抵岸', '#6b5a3c'), 0.3, 0.76, -2.45, 0.4, 0.3, -0.25);
+  /* ---------- 裝飾：照店內照片和影片擺的小東西 ---------- */
+  const sph = (r, x, y, z, m, sy = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), typeof m === 'number' ? mat(m) : m); o.position.set(x, y, z); o.scale.y = sy; o.castShadow = true; scene.add(o); return o; };
+  const wreath = (x, y, z, ry) => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.04, 8, 18), mat(0x3f7d4a)); t.position.set(x, y, z); t.rotation.y = ry; scene.add(t); for (let i = 0; i < 5; i++) { const a = i * 1.26; sph(0.022, x + (ry ? 0.04 : Math.cos(a) * 0.13), y + Math.sin(a) * 0.13, z + (ry ? Math.cos(a) * 0.13 : 0.04), 0xc8423a); } };
+  // 店外：招牌小字、小黑板架、踏墊
+  plane(1.9, 0.3, new THREE.MeshStandardMaterial({ map: textTex(1024, 160, '#6fb9d6', (g) => { g.fillStyle = '#ffffff'; g.font = `700 70px ${FONT}`; g.fillText('兒童文學閱讀・講座・藝文活動', 512, 84); }), roughness: 0.8 }), 2.35, 2.78, 3.172);
+  box(0.9, 0.012, 0.5, 0x5b6a5a, 1.25, 0.0, 3.5, { cast: false });
+  for (const [x, t] of [[2.35, '今日|營業'], [2.85, '歡迎|進來看書']]) { const b = box(0.4, 0.5, 0.03, C.woodDark, x, 0.75, 3.22); b.rotation.x = -0.12; const pl = plane(0.34, 0.44, new THREE.MeshStandardMaterial({ map: textTex(256, 330, '#2e4a3c', (g) => { g.fillStyle = '#f4f1e4'; g.font = `700 54px ${FONT}`; t.split('|').forEach((l, i) => g.fillText(l, 128, 130 + i * 70)); }) }), x, 1.0, 3.25); pl.rotation.x = -0.12; }
+  box(1.0, 0.04, 0.3, 0xf2efe6, 2.6, 0.7, 3.3); for (const dx of [-0.45, 0.45]) box(0.04, 0.7, 0.28, 0xf2efe6, 2.6 + dx, 0, 3.3);
+  // 白木板牆角落：鐵皮復古招牌、藍色掛袋
+  plane(0.26, 0.4, new THREE.MeshStandardMaterial({ map: textTex(256, 400, '#e9dcc0', (g) => { g.fillStyle = '#5a2f22'; g.font = '700 44px serif'; g.fillText('Old', 128, 60); g.fillText('Tonic', 128, 110); g.fillRect(104, 150, 48, 150); g.fillRect(116, 130, 24, 30); g.font = '700 22px serif'; g.fillText('NATURAL TONIC', 128, 340); }), roughness: 0.6 }), -3.29, 2.0, -0.2, Math.PI / 2);
+  box(0.03, 0.42, 0.3, 0x2f57a8, -3.27, 1.25, -0.22, { cast: false }); sph(0.1, -3.25, 1.4, -0.22, 0xd9a25a);
+  // 綠櫃頂板兩端的兔子剪影
+  for (const z of [-0.22, 1.12]) plane(0.12, 0.16, new THREE.MeshBasicMaterial({ map: canvasTex(64, 86, (g) => { g.clearRect(0, 0, 64, 86); g.fillStyle = '#3d6b54'; g.beginPath(); g.ellipse(24, 26, 6, 20, -0.15, 0, 7); g.fill(); g.beginPath(); g.ellipse(40, 26, 6, 20, 0.15, 0, 7); g.fill(); g.beginPath(); g.arc(32, 58, 20, 0, 7); g.fill(); }), transparent: true }), -2.86, 1.02, z, Math.PI / 2);
+  // 紅磚書架：小燈塔、花圈、側面橘色海報
+  cyl(0.035, 0.05, 0.2, 0xf2efe6, -1.75, 2.2, -1.02, 10); cyl(0.045, 0.045, 0.03, 0xc8423a, -1.75, 2.3, -1.02, 10); cyl(0.0, 0.05, 0.06, 0x3a4a6a, -1.75, 2.4, -1.02, 10);
+  wreath(-2.27, 2.25, -0.95, 0);
+  plane(0.24, 0.34, new THREE.MeshStandardMaterial({ map: textTex(256, 360, '#f08a24', (g) => { g.fillStyle = '#2b2b2b'; g.fillRect(40, 30, 176, 110); g.fillStyle = '#fff'; g.font = `700 34px ${FONT}`; g.fillText('閱讀', 128, 86); g.fillStyle = '#2b2b2b'; g.font = `700 30px ${FONT}`; g.fillText('給家長的', 128, 200); g.fillText('一封信', 128, 250); }) }), -1.993, 0.95, -1.05, Math.PI / 2);
+  // 窗邊檯面：小屋形書架、綠檯燈、電風扇、空氣清淨機
+  box(0.34, 0.22, 0.2, 0xf7f4ec, -1.95, 0.85, 2.86); for (const d of [-1, 1]) { const r = box(0.2, 0.02, 0.2, 0xdfe8ea, -1.95 + d * 0.085, 1.1, 2.86); r.rotation.z = -d * 0.75; }
+  for (let i = 0; i < 6; i++) addBook(-2.08 + i * 0.045, 0.87, 2.86, 0.035, 0.14 + rand() * 0.04, 0.14, pick(BOOK_COLORS));
+  cyl(0.06, 0.07, 0.02, 0xb08d3a, -1.05, 0.85, 2.86, 14); cyl(0.012, 0.012, 0.22, 0xb08d3a, -1.05, 0.87, 2.86, 8); { const sh = cyl(0.05, 0.05, 0.2, 0x2f7d55, -1.05, 1.06, 2.86, 12); sh.rotation.z = Math.PI / 2; }
+  cyl(0.11, 0.11, 0.04, 0xf2f2f0, -0.6, 0.98, 2.88, 16).rotation.x = Math.PI / 2; cyl(0.015, 0.015, 0.16, 0xd0d0cc, -0.6, 0.85, 2.88, 8); cyl(0.07, 0.07, 0.02, 0xd0d0cc, -0.6, 0.85, 2.88, 12);
+  box(0.3, 0.55, 0.2, 0xf5f5f2, 0.0, 0, 2.6); box(0.22, 0.02, 0.14, 0x555555, 0.0, 0.55, 2.6);
+  // 店中間：木書櫃頂上的木箱和書、淺綠矮櫃上的粉紅毛線兔
+  box(0.36, 0.26, 0.4, C.woodLight, 0.25, 1.33, 1.75); box(0.3, 0.2, 0.36, 0x6b4226, 0.25, 1.36, 1.75);
+  for (let i = 0; i < 6; i++) addBook(0.25, 1.38, 1.62 + i * 0.05, 0.22, 0.24 + rand() * 0.05, 0.04, pick(BOOK_COLORS));
+  sph(0.05, 0.25, 0.97, -0.38, 0xf0b8c0, 1.2); sph(0.04, 0.25, 1.06, -0.38, 0xf0b8c0); for (const d of [-0.02, 0.02]) sph(0.012, 0.25 + d, 1.13, -0.38, 0xf0b8c0, 3);
+  // 凹區：WELCOME 木牌、花圈、圓桌上的檯燈
+  plane(0.7, 0.14, new THREE.MeshStandardMaterial({ map: textTex(512, 100, '#8a6a4a', (g) => { g.fillStyle = '#f1e7d2'; g.font = '700 62px serif'; g.fillText('WELCOME', 256, 54); }) }), 0.55, 2.42, -3.13);
+  wreath(1.3, 1.9, -3.12, 0);
+  cyl(0.05, 0.06, 0.02, 0x9a9a9a, 0.82, 0.74, -2.2, 12); cyl(0.01, 0.01, 0.24, 0x9a9a9a, 0.82, 0.76, -2.2, 8); cyl(0.04, 0.09, 0.1, 0xb8b8b8, 0.82, 1.0, -2.2, 14);
+  // 時鐘牆：橘色公告、小相框
+  box(0.26, 0.2, 0.01, 0xf2a23a, 2.95, 1.6, -2.09, { cast: false }); for (const [x, y] of [[1.9, 2.25], [2.6, 2.3]]) { box(0.16, 0.2, 0.02, C.woodDark, x, y, -2.09); box(0.11, 0.15, 0.022, 0xe9e2cf, x, y + 0.025, -2.088); }
+  // 櫃檯：紅色咖啡機、白色冰箱、藤籃、寫字的小黑板和黃銅檯燈
+  box(0.34, 0.3, 0.3, 0xb5332b, 2.5, 1.05, -1.4); box(0.36, 0.05, 0.32, 0xd9d9d9, 2.5, 1.35, -1.4); for (const dz of [-0.07, 0.07]) cyl(0.012, 0.012, 0.1, 0x999999, 2.33, 1.12, -1.4 + dz, 8);
+  box(0.5, 1.5, 0.5, 0xf7f7f5, 3.03, 0, 1.5); box(0.02, 0.3, 0.02, 0xbdbdbd, 2.77, 0.9, 1.34); collide(2.78, 3.3, 1.25, 1.75);
+  cyl(0.12, 0.1, 0.1, 0xb98a4e, 2.5, 1.05, 0.5, 12);
+  { const qb = box(0.34, 0.24, 0.02, C.woodLight, 2.45, 1.05, 1.05); qb.rotation.x = -0.15; const qp = plane(0.3, 0.2, new THREE.MeshStandardMaterial({ map: textTex(512, 340, '#2f3a34', (g) => { g.fillStyle = '#f1efe4'; g.font = `700 40px ${FONT}`; ['世界上任何書', '都不能帶給你好運', '但是它們能讓你', '悄悄成為自己'].forEach((l, i) => g.fillText(l, 256, 70 + i * 66)); }) }), 2.45, 1.17, 1.066, 0, -0.15); }
+  cyl(0.06, 0.07, 0.02, 0xb08d3a, 2.5, 1.05, 0.8, 14); cyl(0.012, 0.012, 0.2, 0xb08d3a, 2.5, 1.07, 0.8, 8); cyl(0.03, 0.09, 0.08, 0xb08d3a, 2.5, 1.27, 0.8, 14);
+  // 天花板：一圈間接照明和吊扇
+  { const glow = new THREE.MeshBasicMaterial({ color: 0xfff0c2 });
+    for (const [w, d, x, z] of [[4.6, 0.12, -0.6, 2.3], [4.6, 0.12, -0.6, -0.6], [0.12, 2.9, -2.9, 0.85], [0.12, 2.9, 1.7, 0.85]]) box(w, 0.02, d, glow, x, H - 0.02, z, { cast: false });
+    box(4.5, 0.06, 2.8, 0xfdfaf0, -0.6, H - 0.01, 0.85, { cast: false }); }
+  const fan = new THREE.Group();
+  { const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.12, 16), mat(0xf2f2f0)); fan.add(hub);
+    for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(unit, mat(0xf7f5ee)); bl.scale.set(0.62, 0.012, 0.13); bl.position.set(Math.cos(i * 2.094) * 0.38, 0, Math.sin(i * 2.094) * 0.38); bl.rotation.y = -i * 2.094; fan.add(bl); }
+    fan.position.set(1.15, H - 0.32, -1.4); scene.add(fan); cyl(0.02, 0.02, 0.26, 0xf2f2f0, 1.15, H - 0.28, -1.4, 8); }
 
   // 送出所有書本
   const inst = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ roughness: 0.8 }), books.length);
@@ -380,26 +447,27 @@ async function start() {
   /* ---------- 燈光 ---------- */
   scene.add(new THREE.HemisphereLight(0xfff4d6, 0x9c8a6c, 1.25));
   const sun = new THREE.DirectionalLight(0xfff1d0, 2.4);
-  sun.position.set(-5, 9, 11); sun.target.position.set(0, 0, 0.5); scene.add(sun, sun.target);
+  sun.position.set(-4, 9, 10); sun.target.position.set(0, 0, 0.5); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
-  for (const [x, z] of [[-2.4, 1.6], [2.4, 1.2], [-2.4, -1.8], [2.2, -2.0]]) {
-    const p = new THREE.PointLight(0xffd9a0, 9, 8, 1.6); p.position.set(x, H - 0.25, z); scene.add(p);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+  for (const [x, z] of [[-1.8, 0.9], [1.2, 1.2], [0.5, -2.3], [2.4, -0.6]]) {
+    const p = new THREE.PointLight(0xffd9a0, 6, 7, 1.6); p.position.set(x, H - 0.25, z); scene.add(p);
     cyl(0.12, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: 0xfff3cf }), x, H - 0.03, z, 16);
   }
 
   /* ---------- 展點 ---------- */
   const ST = [
-    { id: 'door',    stand: [1.3, 6.3],   look: [1.3, 2.2, 3.5],    mark: [1.3, 1.75, 4.5] },
-    { id: 'counter', stand: [2.9, 2.75],  look: [4.4, 1.8, 0.8],    mark: [3.6, 1.72, 1.6] },
-    { id: 'books',   stand: [1.85, 0.6],  look: [2.95, 0.85, 0.6],  mark: [2.95, 1.35, 0.6] },
-    { id: 'shelf',   stand: [0.3, 2.2],   look: [0.3, 1.0, 0.6],    mark: [0.3, 1.8, 0.58] },
-    { id: 'table',   stand: [1.25, -1.0], look: [0.3, 0.8, -2.4],   mark: [0.3, 1.3, -2.4] },
-    { id: 'brick',   stand: [2.6, -2.2],  look: [4.4, 1.4, -2.35],  mark: [3.95, 1.85, -1.75] },
-    { id: 'art',     stand: [-3.0, -0.9], look: [-4.4, 1.6, -0.85], mark: [-3.85, 1.42, 0.05] },
-    { id: 'talk',    stand: [-1.0, 1.9],  look: [-2.6, 0.8, 1.9],   mark: [-2.6, 1.3, 1.9] },
-    { id: 'picks',   stand: [-3.4, -2.0], look: [-3.5, 1.1, -3.4],  mark: [-3.45, 2.25, -3.2] },
-    { id: 'team',    stand: [-2.05, -1.95], look: [-2.05, 1.65, -3.4], mark: [-2.05, 2.2, -3.3] },
+    { id: 'door',    stand: [1.25, 5.3],   look: [1.25, 2.0, 3.0],    mark: [1.25, 1.75, 3.95] },
+    { id: 'counter', stand: [1.3, 0.3],    look: [3.25, 1.75, -0.3],  mark: [2.47, 1.6, 0.3] },
+    { id: 'books',   stand: [1.3, -1.2],   look: [2.05, 0.8, -1.2],   mark: [2.0, 1.2, -1.3] },
+    { id: 'shelf',   stand: [1.3, 1.3],    look: [0.25, 0.9, 1.1],    mark: [0.25, 1.75, 1.3] },
+    { id: 'table',   stand: [1.1, -1.5],   look: [0.5, 0.75, -2.45],  mark: [0.5, 1.25, -2.45] },
+    { id: 'brick',   stand: [-0.62, -0.25], look: [-1.3, 1.45, -1.15], mark: [-1.0, 1.8, -0.8] },
+    { id: 'talk',    stand: [-0.62, 0.55], look: [-1.8, 0.8, 0.45],   mark: [-1.8, 1.2, 0.5] },
+    { id: 'art',     stand: [-2.6, -0.57], look: [-3.2, 1.45, 0.35],  mark: [-2.92, 1.8, 0.2] },
+    { id: 'secret',  stand: [-2.45, -0.57], look: [-3.3, 1.3, -0.76], mark: [-3.12, 1.75, -0.76] },
+    { id: 'picks',   stand: [-2.64, 2.1],  look: [-3.2, 1.25, 2.1],   mark: [-3.0, 2.3, 2.1] },
+    { id: 'team',    stand: [1.25, -1.55], look: [2.25, 1.7, -2.1],   mark: [1.85, 2.15, -2.0] },
   ];
   const markTex = canvasTex(160, 160, (g) => {
     g.fillStyle = '#2f7d55'; g.beginPath(); g.arc(80, 80, 74, 0, 7); g.fill();
@@ -424,12 +492,12 @@ async function start() {
   }
 
   /* ---------- 玩家 ---------- */
-  const me = { x: 1.3, z: 8.2, yaw: 0, pitch: 0.06 };
+  const me = { x: 1.25, z: 7.4, yaw: 0, pitch: 0.06 };
   const keys = new Set();
   let glide = null, panelOpen = false, started = false, near = null;
-  const R = 0.28;
+  const R = 0.2;
   const blocked = (x, z) => {
-    if (x < -5.3 || x > 5.3 || z > 9.6 || z < -3.3) return true;
+    if (x < -4.4 || x > 4.4 || z > 8.6 || z < -3.1) return true;
     for (const c of colliders) if (x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R) return true;
     return false;
   };
@@ -474,7 +542,7 @@ async function start() {
   manager.onLoad = ready; manager.onError = () => {}; setTimeout(ready, 8000);
   enter.addEventListener('click', () => {
     $('start').hidden = true; $('hud').hidden = false; $('dpad').hidden = false; started = true; canvas.focus();
-    goTo({ stand: [1.3, 6.0], look: [1.3, 1.9, 3.5] });
+    goTo({ stand: [1.25, 5.3], look: [1.25, 1.9, 3.0] });
   });
 
   /* ---------- 操作 ---------- */
@@ -546,7 +614,7 @@ async function start() {
     const bob = moving && !reduceMotion ? Math.sin(time * 9) * 0.018 : 0;
     camera.position.set(me.x, EYE + bob, me.z); camera.rotation.set(me.pitch, me.yaw, 0);
     // 最近的展點
-    let best = null, bd = 2.1;
+    let best = null, bd = 1.7;
     for (const s of ST) {
       const d = Math.hypot(s.mark[0] - me.x, s.mark[2] - me.z); if (d < bd) { bd = d; best = s; }
       if (!reduceMotion) s.sprite.position.y = s.mark[1] + Math.sin(time * 2 + s.mark[0]) * 0.035;
@@ -556,9 +624,10 @@ async function start() {
       if (show) prompt.textContent = `看「${best.name}」`;
       prompt.hidden = !show;
     }
+    if (!reduceMotion) fan.rotation.y += dt * 1.6;
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
-  window.__bookstore = { me, ST, goTo, openPanel, closePanel, colliders };
+  window.__bookstore = { me, ST, goTo, openPanel, closePanel, colliders, blocked };
   tick();
 }
