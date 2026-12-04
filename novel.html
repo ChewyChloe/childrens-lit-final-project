@@ -965,7 +965,7 @@ Simon或許還在嗎？他以前總喜歡和我談論家裡的瑣事。比如他
   const lastSpread = () => seq.length / 2 - 1;
 
   const seenPages = new Set();   // 已經播過動畫的頁（用內容辨認，換字體重新分頁也認得出大部分）
-  const START_DELAY = 1000;      // 翻到之後等一秒才開始
+  const START_DELAY = 500;       // 翻到之後等 0.5 秒才開始
   function put(slot, p, landIn = 0) {
     slot.innerHTML = '';
     const el = renderPage(p, slot === slotL ? 'l' : 'r');
