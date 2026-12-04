@@ -664,7 +664,7 @@ Simon或許還在嗎？他以前總喜歡和我談論家裡的瑣事。比如他
 我記得她當時說——
 !r [警告] 偵測到未經證實的自身經歷陳述。
 
-!g 樹木上頭小鳥游泳滋味書包麵線天燈
+!g 鐵窗花日光燈閃爍彈珠汽水氣味空蕩泳池走廊盡頭塑膠紅椅粉筆灰下午四點影子樟腦丸老舊電梯自動販賣機藍光濕掉的作業本玻璃彈珠裡的雲生鏽鑰匙未寄出的信折疊黃昏透明的魚發酵夢境碎掉鏡面失眠鯨魚微溫鐵鏽味長出青苔的記憶融化時針沒有重量的石頭電風扇轉動未定義變數薄荷味海風蚊香灰404記憶遺失褪色貼紙安靜的爆炸公車站牌重疊圖層折斷鉛筆芯沒訊號的電視潮濕紙張錯誤代碼
 
 !r [警告]
 
@@ -1116,7 +1116,7 @@ Simon或許還在嗎？他以前總喜歡和我談論家裡的瑣事。比如他
       setTimeout(() => { const timer = setInterval(() => {
         if (!page.isConnected) return clearInterval(timer);
         t++;
-        const settled = Math.max(0, Math.floor((t - 18) / 2));
+        const settled = Math.max(0, Math.floor((t - 12) * Math.max(1, target.length / 45)));
         p.textContent = target.map((c, i) => i < settled ? c : SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)]).join('');
         if (settled >= target.length) { clearInterval(timer); p.textContent = target.join(''); }
       }, 55); }, wait);
