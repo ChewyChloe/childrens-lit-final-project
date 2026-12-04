@@ -6,7 +6,7 @@
 <title>HQU 7.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@100;400;500;900&display=swap" rel="stylesheet">
 <style>
   /* 直排書：右翻（由左往右翻頁），桌機雙頁、手機單頁 */
   :root{
@@ -296,29 +296,28 @@
   /* 逐字出現 */
   .page.shown .tw{opacity:0;animation:fadein .05s linear forwards;animation-delay:calc(var(--d) * 110ms)}
 
-  /* 不合理：從右上角一路寫滿整個畫面 */
+  /* 不合理：像海報一樣，大大的紅字一格一格填滿整個螢幕；
+     細字與粗黑字交錯，背後的書頁被模糊、壓暗成像一張失焦的照片 */
   .nonsense-flood{
-    --fill:0;
     position:fixed;inset:0;z-index:100;overflow:hidden;
-    background:rgba(251,247,239,calc(var(--fill) * .95));
-    color:var(--ink);
+    background:rgba(28,14,14,0);
+    -webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);
+    transition:background .6s ease,backdrop-filter .6s ease,-webkit-backdrop-filter .6s ease;
   }
-  .nonsense-flood .stream-txt{
-    position:absolute;inset:clamp(16px,3vw,40px);
-    writing-mode:vertical-rl;
-    font-family:var(--serif);font-size:calc(var(--fs) * 1.25);line-height:1.7;letter-spacing:.04em;
-    word-break:break-all;overflow:hidden;
+  .nonsense-flood.on{
+    background:rgba(28,14,14,.62);
+    -webkit-backdrop-filter:blur(16px) saturate(1.25) brightness(.8);backdrop-filter:blur(16px) saturate(1.25) brightness(.8);
   }
-  .nonsense-flood .jit{position:relative;left:var(--x);opacity:.78}
-  .nonsense-flood.full .stream-txt{opacity:.55;transition:opacity .3s}
-  .nonsense-flood .stamp{
-    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(1.4);
-    font-family:var(--kai);font-weight:700;color:var(--red);
-    font-size:clamp(22px,3.4vw,40px);letter-spacing:.12em;white-space:nowrap;
-    background:var(--paper);border:2px solid var(--red);padding:.4em .9em;
-    opacity:0;transition:opacity .15s,transform .25s cubic-bezier(.2,1.6,.4,1);
+  .nonsense-flood .grid{
+    position:absolute;left:0;top:0;width:100%;
+    font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;
+    font-size:var(--cell);line-height:1;letter-spacing:-.04em;
+    color:#ef1c1c;word-break:break-all;
+    text-shadow:0 0 18px rgba(239,28,28,.25);
   }
-  .nonsense-flood.stamped .stamp{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .nonsense-flood .grid span{font-weight:100;opacity:0;animation:inkin .12s steps(2) forwards}
+  .nonsense-flood .grid span.k{font-weight:900}
+  @keyframes inkin{0%{opacity:0;transform:translateY(.04em)}100%{opacity:1;transform:none}}
   .nonsense-flood.cut{animation:cut .4s steps(5) forwards}
   @keyframes cut{
     0%{clip-path:inset(0 0 0 0)}
@@ -1002,73 +1001,54 @@ Simon或許還在嗎？他以前總喜歡和我談論家裡的瑣事。比如他
   const flood = document.getElementById('flood');
   let floodShownFor = -1, floodRunning = false;
   function nonsensePage() { return seq.findIndex(p => p.type === 'text' && p.html.includes('nonsense')); }
-  const FLOOD_ENABLED = false;   // 「不合理」動畫先關掉；改成 true 就會恢復
+  const FLOOD_ENABLED = true;
+  let floodDone = false;         // 只播一次：看過之後再翻回來不再出現
   function checkNonsense() {
     if (!FLOOD_ENABLED) return;
     const np = nonsensePage();
     const visible = single ? [idx] : [2 * spread, 2 * spread + 1];
     if (np < 0 || !visible.includes(np)) { floodShownFor = -1; return; }
-    if (floodShownFor === np || floodRunning) return;
+    if (floodDone || floodShownFor === np || floodRunning) return;
     floodShownFor = np;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setTimeout(runFlood, 2200);
+    setTimeout(runFlood, 1600);   // 翻到後讓讀者先看一下那串「不合理」
   }
-  // 文字從右上角開始，像那段話停不下來一樣一路寫下去、越寫越快，
-  // 寫滿整個畫面後蓋上「回應已重新生成」，畫面像被切斷一樣收成一條線消失。
+  // 紅字一格一格填滿整個螢幕：細字為主，隨機夾著成組的粗黑字；填滿後停一下，畫面像被切斷一樣收掉
   function runFlood() {
     const np = nonsensePage();
-    const visible = single ? [idx] : [2 * spread, 2 * spread + 1];
-    if (!visible.includes(np)) return;
-    floodRunning = true; busy = true;
+    if (!visibleIdx().includes(np)) return;
+    floodRunning = true; floodDone = true; busy = true;
     flood.hidden = false;
     flood.className = 'nonsense-flood';
-    flood.innerHTML = '<div class="stream-txt"></div><div class="stamp">[回應已重新生成]</div>';
-    const box = flood.querySelector('.stream-txt');
-    const WORD = '不合理';
-    let text = document.createTextNode('這並');
-    box.appendChild(text);
-    // 依畫面大小估計要寫多少字才會滿，約 3.8 秒內由慢到快寫完
-    const cs = getComputedStyle(box);
-    const fsz = parseFloat(cs.fontSize);
-    const capacity = (box.clientWidth / (fsz * 1.7)) * (box.clientHeight / (fsz * 1.04));
-    const DURATION = 3800;
-    const t0 = performance.now();
-    const range = document.createRange();
-    let chars = 0, frame = 0;
-    (function tick(now) {
-      frame++;
-      const t = Math.min(1.4, ((now || performance.now()) - t0) / DURATION);
-      const target = Math.floor(capacity * 1.05 * Math.pow(t, 2.2));
-      const n = Math.max(1, target - chars);
-      let add = '';
-      for (let i = 0; i < n; i++) add += WORD[(chars + i) % 3];
-      chars += n;
-      // 偶爾讓字歪掉，越後面越亂
-      if (t > .25 && Math.random() < Math.min(.5, t * .5)) {
-        const s = document.createElement('span');
-        s.className = 'jit';
-        s.style.setProperty('--x', (Math.random() * 4 - 2).toFixed(1) + 'px');
-        s.textContent = add;
-        box.appendChild(s);
-        text = document.createTextNode('');
-        box.appendChild(text);
-      } else {
-        text.data += add;
-      }
-      // 已經寫到第幾欄（直排由右往左）
-      range.selectNodeContents(box);
-      const r = range.getBoundingClientRect(), b = box.getBoundingClientRect();
-      const fill = Math.max(0, Math.min(1, (b.right - r.left) / b.width));
-      flood.style.setProperty('--fill', fill.toFixed(3));
-      if (r.left < b.left - 2 || t >= 1.4) {
-        flood.classList.add('full');
-        setTimeout(() => flood.classList.add('stamped'), 350);
-        setTimeout(() => flood.classList.add('cut'), 1250);
-        setTimeout(() => { flood.hidden = true; flood.innerHTML = ''; floodRunning = false; busy = false; }, 1650);
-        return;
-      }
-      requestAnimationFrame(tick);
-    })();
+    // 一行放幾個字：寬螢幕 8 個、手機 5 個；字的大小剛好讓一行塞滿
+    const cols = innerWidth >= 700 ? 8 : 5;
+    const cell = innerWidth / cols;
+    const rows = Math.ceil(innerHeight / cell) + 1;
+    const total = cols * rows;
+    const text = ('這並' + '不合理'.repeat(Math.ceil(total / 3) + 1)).slice(0, total - 1) + '…';
+    flood.style.setProperty('--cell', (cell / 0.96).toFixed(1) + 'px');
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    flood.innerHTML = '';
+    flood.appendChild(grid);
+    requestAnimationFrame(() => flood.classList.add('on'));
+    // 粗字成組出現（像附圖那樣兩三個字一起加粗）
+    let boldLeft = 0;
+    const chars = [...text];
+    const DURATION = 2600;
+    chars.forEach((c, i) => {
+      const s = document.createElement('span');
+      s.textContent = c;
+      if (boldLeft > 0) { s.className = 'k'; boldLeft--; }
+      else if (Math.random() < .16) { s.className = 'k'; boldLeft = Math.floor(Math.random() * 2); }
+      // 越後面出現得越快
+      const p = i / chars.length;
+      s.style.animationDelay = (400 + DURATION * Math.pow(p, 0.62)).toFixed(0) + 'ms';
+      grid.appendChild(s);
+    });
+    const end = 400 + DURATION + 1400;
+    setTimeout(() => flood.classList.add('cut'), end);
+    setTimeout(() => { flood.hidden = true; flood.innerHTML = ''; floodRunning = false; busy = false; }, end + 450);
   }
 
   // ---------- 依內文觸發的互動 ----------
