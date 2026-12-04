@@ -32,7 +32,7 @@
   .backdrop{
     display:none;
     position:fixed;inset:-40px;
-    background:url("書架.jpg") center/cover no-repeat;
+    background:url("圖片/書架.jpg") center/cover no-repeat;
     filter:blur(28px) saturate(1.1);opacity:.85;
   }
   /* 橫式螢幕：圖片滿版、左右貼齊，不裁切；比視窗高時往下捲就看得到全部 */
@@ -79,7 +79,7 @@
      換算：整張圖寬 = 書框寬 / 0.243 = 411.5cqw；書框左上角在圖上的 (97.94cqw, 57.6cqw) */
   .poems-book::before{
     content:"";position:absolute;left:0;top:0;width:6.2cqw;height:2.9cqw;
-    background:url("書架.jpg") no-repeat;background-size:411.5cqw auto;
+    background:url("圖片/書架.jpg") no-repeat;background-size:411.5cqw auto;
     background-position:-97.94cqw -54.5cqw;
   }
   .poems-book::after{content:none}
@@ -128,6 +128,24 @@
   .poems-label{left:28.2%;top:78.5%;width:13.5%;height:9.5%}
   .novel-label{left:58.6%;top:78.5%;width:15.6%;height:9.5%}
 
+  /* 書名下方的「下載原稿 PDF」：放在粉色沙地上的米色黏土小膠囊 */
+  .dl{
+    position:absolute;top:89.2%;transform:translateX(-50%);z-index:6;
+    display:inline-flex;align-items:center;gap:.4em;white-space:nowrap;text-decoration:none;
+    padding:.5em 1.1em .5em .9em;border-radius:999px;
+    font-family:var(--sans);font-weight:500;font-size:clamp(11px,1.05vw,17px);letter-spacing:.12em;color:#a8876f;
+    background:linear-gradient(180deg,#f6e2cd 0%,#ecccae 100%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -4px 8px rgba(160,105,70,.22),0 8px 14px -8px rgba(90,40,60,.45);
+    text-shadow:0 1px 0 rgba(255,255,255,.75);
+    transition:transform .15s,filter .15s;
+  }
+  .dl:hover{filter:brightness(1.04);transform:translateX(-50%) translateY(-2px)}
+  .dl:active{transform:translateX(-50%) translateY(1px)}
+  .dl:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .dl svg{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .poems-dl{left:34.95%}
+  .novel-dl{left:66.4%}
+
   /* 標題疊在圖上方的天空裡（書從圖高 19% 才開始，不會壓到） */
   header{
     position:absolute;top:0;left:0;right:0;z-index:2;text-align:center;
@@ -155,8 +173,8 @@
       flex:none;
       width:min(168vw, 112vh);
       margin-left:calc(min(168vw, 112vh) * -.028);   /* 讓兩本書的中心落在螢幕正中間 */
-      -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%);
-      mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%);
+      -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 95%,transparent 100%);
+      mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 95%,transparent 100%);
     }
   }
 
@@ -175,17 +193,19 @@
 </header>
 
 <main class="scene" id="scene">
-  <img src="書架.jpg" alt="粉彩黏土風的小世界：木頭長凳上放著童詩集《何為事實》和小說《HQU 7.1》，旁邊有融化的鬧鐘、香菇與飛羊">
+  <img src="圖片/書架.jpg" alt="粉彩黏土風的小世界：木頭長凳上放著童詩集《何為事實》和小說《HQU 7.1》，旁邊有融化的鬧鐘、香菇與飛羊">
   <a class="hot rbook poems-book" href="poems.html" aria-label="打開童詩集《何為事實》">
     <span class="pages"></span>
-    <span class="cover"><img src="童詩圖片/封面.jpg" alt=""><span class="t">何為事實</span><span class="a">童詩集</span><span class="au">呂沛珍　著</span></span>
+    <span class="cover"><img src="圖片/封面.jpg" alt=""><span class="t">何為事實</span><span class="a">童詩集</span><span class="au">呂沛珍　著</span></span>
   </a>
   <a class="hot rbook novel-book" href="novel.html" aria-label="打開小說《HQU 7.1》">
     <span class="pages"></span>
-    <span class="cover"><img src="小說封面.png" alt=""><span class="t">HQU 7.1</span><span class="s">短篇小說</span><span class="au">呂沛珍</span></span>
+    <span class="cover"><img src="圖片/小說封面.png" alt=""><span class="t">HQU 7.1</span><span class="s">短篇小說</span><span class="au">呂沛珍</span></span>
   </a>
   <a class="hot label poems-label" href="poems.html" aria-label="打開童詩集《何為事實》" tabindex="-1"></a>
   <a class="hot label novel-label" href="novel.html" aria-label="打開小說《HQU 7.1》" tabindex="-1"></a>
+  <a class="dl poems-dl" href="pdf/期末創作_童詩_113403001呂沛珍.pdf" download="何為事實_童詩_呂沛珍.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>下載原稿 PDF</a>
+  <a class="dl novel-dl" href="pdf/期末創作_小說_113403001呂沛珍.pdf" download="HQU7.1_小說_呂沛珍.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>下載原稿 PDF</a>
 </main>
 
 
