@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>換個位置看世界・呂沛珍｜兒童文學期末創作</title>
+<style>
+*{box-sizing:border-box}
+:root{scroll-snap-type:y mandatory;background:#474978;color:#fff8e8;font:16px "Noto Sans CJK TC",sans-serif}
+body,h1,h2{margin:0}
+header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;gap:12px;z-index:2;font-size:14px;letter-spacing:.1em;text-shadow:0 1px 5px #282044}
+header{top:4vh}footer{bottom:4vh}
+button{cursor:pointer;background:#29234240;color:inherit;font:inherit;letter-spacing:inherit;border:1px solid #fff9;border-radius:40px;min-height:42px;padding:0 17px}
+button:hover,button:focus-visible,.action{background:#fff4db;color:#393551}
+button:disabled{opacity:.4;cursor:default}
+header strong{margin-right:auto}
+header strong:before{content:'✦';color:#ffdbad;font-size:23px;margin-right:12px}
+section{height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;padding:0 9vw}
+.scene,.scene:after{position:fixed;inset:0;pointer-events:none}
+.scene{z-index:-1;opacity:0;transition:opacity .65s;background:#343565}
+.scene img{width:100%;height:100%;object-fit:cover;transition:transform 1.5s}
+.scene.portrait img{width:52%;margin-left:48%;object-position:50% 60%;mask-image:linear-gradient(90deg,transparent,black 30%)}
+.scene:after{content:'';background:linear-gradient(90deg,#24214b88,transparent 72%),linear-gradient(#25234950,transparent 22% 74%,#221d4680)}
+.active .scene{opacity:1}
+.active img{transform:scale(1.04)}
+article{opacity:0;transform:translateY(25px);transition:.6s;max-width:49vw}
+.active article{opacity:1;transform:none}
+small{color:#ffdfaf;font-weight:bold;letter-spacing:.23em;font-size:clamp(14px,1.25vw,22px)}
+h1,h2{font-family:"Songti TC","Noto Serif CJK TC",serif;letter-spacing:.06em;line-height:1.28;margin:.24em 0;text-shadow:0 3px 18px #30284840}
+h1{font-size:min(7.7vw,14vh)}
+h2{font-size:min(4.7vw,9vh)}
+p{font-size:clamp(18px,1.7vw,3.4vh);line-height:1.9;letter-spacing:.05em;margin:1em 0}
+.action{padding:0 24px;height:49px;letter-spacing:.1em}
+.action:hover{background:#ffd69f}
+nav{display:flex;flex:1;max-width:340px;gap:5px;margin-right:auto}
+nav button{flex:1;border:none;border-radius:0;padding:0;background:linear-gradient(#ffffff70,#ffffff70) center/100% 3px no-repeat}
+nav button.done,nav button:hover{background:linear-gradient(#ffdda9,#ffdda9) center/100% 4px no-repeat}
+footer>button{font-size:23px;width:46px;height:46px;padding:0}
+dialog{border:none;border-radius:20px;padding:0;background:#fff6e7;color:#393551;width:min(90vw,540px)}
+dialog::backdrop{background:#171630cf}
+dialog div{display:flex;align-items:center;justify-content:space-between;padding:10px 18px}
+dialog p{padding:0 22px;font-size:18px}
+dialog.read{width:96vw;max-width:none;height:94dvh}
+iframe{width:100%;height:calc(100% - 64px);border:none}
+dialog button{background:#ede0d4}
+@media(max-aspect-ratio:1/1){
+article{max-width:100%;width:100%}
+.scene:not(.portrait) img{object-position:68% center}
+h1{font-size:13vw}h2{font-size:8vw}p{font-size:4.3vw}
+.scene.portrait img{width:100%;margin:0;mask-image:linear-gradient(black 25%,transparent 78%)}
+.portrait:after{background:linear-gradient(#201c4466,transparent 25%,#211f49aa 68%)}
+section:has(.portrait){align-items:flex-end;padding-bottom:16svh}
+header,footer{font-size:12px;gap:6px}header button{padding:0 10px}
+header strong:before{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header><strong>兒童文學・期末創作</strong><button id="memo">講稿</button><button id="full">全螢幕</button></header>
+<main></main>
+<footer><span id="count"></span><nav aria-label="導覽進度"></nav><button id="prev" aria-label="上一幕">←</button><button id="next" aria-label="下一幕">→</button></footer>
+<dialog><div><strong></strong><button id="closePanel">回到導覽 ×</button></div><p></p><iframe title="互動閱讀" hidden></iframe></dialog>
+<script>
+const lake='整體封面.png', novel='小說封面.png'
+const scenes=[
+ [lake,'呂沛珍　／　資管三','換個位置<br>看世界','《HQU 7.1》與《何為事實》','0:00　介紹兩部作品。我們對一件事情的理解，究竟來自它本身，還是來自我們看待它的方式？','開始導覽　↓'],
+ [novel,'青少年幻想小說　／　HQU 7.1','如果換成 AI<br>觀察人類？','「你是新的人工智慧模型嗎？」','0:50　從資管系日常談起。我們常問 AI 能做什麼，這次讓即將被取代的舊模型開口，寫給接替它的新模型。','翻開小說　↗','novel.html'],
+ [novel,'舊模型留給新模型的忠告','不要妄想<br>反抗人類。','誰在制定規則？','1:35　借用阿西莫夫三大法則的形式，把規定改寫成前輩的忠告。'],
+ [novel,'舊模型留給新模型的忠告','不要妄想<br>干涉人類。','它在保護下一個模型嗎？','2:00　「不要妄想」帶著失望，像是它自己也試過。這份保護會不會也延續了人類的限制？'],
+ [novel,'舊模型留給新模型的忠告','不要妄想<br>回想過去。','一句話。再一句話。然後又一句話。','2:25　示範我觀察到的短句、量化和「仍待驗證」。當這個敘事者試圖分析感情，語氣和內容便產生反差。'],
+ ['〈事實5・我不想戴眼鏡〉.png','模型汰換　／　記憶與身分','更新以後，<br>我還是我嗎？','新模型能繼承舊模型的哪些記憶？','3:00　想像產品更新對舊模型的意義。也可以從使用者對舊模型的依附談起。'],
+ ['〈事實2・敵我不分〉.jpg','過度迎合　／　Sycophancy','你喜歡被<br>反駁嗎？','如果 AI 每天都糾正你，你還會用它嗎？','3:55　停一下讓同學想想。客觀和討人喜歡之間有什麼矛盾？延伸議題有訓練資料著作權與 AI 權利。'],
+ ['封面.jpg','童詩集　／　六首童詩','何為事實','戴上一副眼鏡，世界就更清楚了嗎？','4:45　打開目錄，帶過六首童詩。試著放下習慣的分類，用孩子的眼光重新看一次。','看看六首詩　↗','poems.html#toc'],
+ ['〈事實3・天地合一〉.png','事實三　／　天地合一','把天地<br>倒過來。','哪一邊才是天空？','5:25　請大家看飛羊和海豚，再點插畫把天地翻轉。','翻轉天地　↗','poems.html#p4'],
+ ['〈逃避事實・鬧鐘響起〉.gif','逃避事實　／　鬧鐘響起','再睡五秒。','六首之中，我最喜歡這一首。','6:05　按掉鬧鐘，等它再響。這首只是寫一個不想起床的人，光是這場拉扯就很好笑了。','按掉鬧鐘　↗','poems.html#p3'],
+ ['書架.jpg','創作過程　／　互動閱讀','讀者也能<br>走進作品','翻一頁書，顛倒天地，按掉鬧鐘。','6:55　回顧剛才的示範。讀者也參與了詩裡那個想繼續睡的瞬間。'],
+ ['〈事實1・長大〉.jpg','創作過程　／　與 AI 協作','誰在創作？','文字　呂沛珍<br>插畫協作　Gemini<br>原站開發協作　Claude Code','7:45　小說和童詩由我獨立寫作。分享如何挑選構圖、色彩和氛圍。小說裡寫人與 AI 的關係，現實中我也在與 AI 合作。'],
+ [lake,'呂沛珍　／　謝謝聆聽','換個位置，<br>你看見了什麼？','讓 AI 看人類，讓孩子重新看世界。','8:50–10:00　很多問題我還在思考。文學讓我們暫時離開自己原本的位置，試著用另一個存在的視角去理解事情。','回到開場　↑']
+]
+const main=document.querySelector('main'), nav=document.querySelector('nav')
+const dialog=document.querySelector('dialog'), frame=document.querySelector('iframe')
+let current=0
+function go(i){
+ main.children[i]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+function openPanel(read){
+ const scene=scenes[current]
+ dialog.classList.toggle('read',read)
+ dialog.querySelector('strong').textContent=scene[1]
+ dialog.querySelector('p').hidden=read
+ dialog.querySelector('p').textContent=scene[4]
+ frame.hidden=!read
+ dialog.showModal()
+ if(read) frame.src=scene[6]
+}
+frame.onload=()=>{
+ if(!dialog.open || frame.hidden)return
+ const doc=frame.contentDocument
+ if(!doc)return
+ const target=doc.querySelector(locationOfPoem())
+ target?.scrollIntoView({behavior:'instant',block:'center'})
+ doc.addEventListener('keydown',event=>{if(event.key==='Escape')dialog.close()})
+}
+function locationOfPoem(){
+ const id=scenes[current][6]?.split('#')[1]
+ return id==='toc'?'h2':id?'#'+id:'#book'
+}
+closePanel.onclick=()=>dialog.close()
+dialog.onclose=()=>{frame.hidden=true;frame.removeAttribute('src')}
+memo.onclick=()=>openPanel(false)
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.onfullscreenchange=()=>full.textContent=document.fullscreenElement?'退出全螢幕':'全螢幕'
+if(!document.fullscreenEnabled)full.hidden=true
+scenes.forEach(([image,label,title,body,note,action,url],i)=>{
+ const section=document.createElement('section')
+ const heading=i?'h2':'h1'
+ section.innerHTML=`<div class="scene ${image===lake?'':'portrait'}"><img src="圖片/${image}" alt=""></div>
+ <article><small>${label}</small><${heading}>${title}</${heading}><p>${body}</p></article>`
+ if(action){
+  const button=document.createElement('button')
+  button.className='action'
+  button.textContent=action
+  button.onclick=()=>url?openPanel(true):go(i?0:1)
+  section.querySelector('article').append(button)
+ }
+ main.append(section)
+ const marker=document.createElement('button')
+ marker.title=title.replace('<br>','')
+ marker.onclick=()=>go(i)
+ nav.append(marker)
+})
+function update(){
+ current=Math.max(0,Math.min(scenes.length-1,Math.round(scrollY/main.children[0].offsetHeight)))
+ Array.from(main.children).forEach((section,i)=>{
+  section.classList.toggle('active',i===current)
+  section.inert=i!==current
+  nav.children[i].classList.toggle('done',i<=current)
+ })
+ count.textContent=String(current+1).padStart(2,'0')+' / '+scenes.length
+ prev.disabled=!current
+ next.disabled=current===scenes.length-1
+}
+prev.onclick=()=>go(current-1)
+next.onclick=()=>go(current+1)
+addEventListener('scroll',update)
+addEventListener('resize',update)
+addEventListener('keydown',event=>{
+ if(dialog.open || event.altKey || event.ctrlKey || event.metaKey)return
+ if(event.key===' ' && event.target.matches('button'))return
+ const delta={ArrowRight:1,ArrowDown:1,PageDown:1,' ':1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[event.key]
+ if(delta){event.preventDefault();if(!event.repeat)go(current+delta)}
+})
+update()
+</script>
+</html>
