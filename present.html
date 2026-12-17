@@ -22,11 +22,9 @@ header,footer{display:flex;align-items:center;justify-content:space-between}
 header{position:absolute;inset:0 0 auto;z-index:2;padding:1.7vh 5%;background:linear-gradient(#100a2380,transparent);pointer-events:none}
 header button,.fold #tab{pointer-events:auto;background:#1c102870;border-radius:50%;width:38px;height:38px;color:white;font-size:21px;backdrop-filter:blur(9px)}
 .fold #tab{position:absolute;right:calc(100% + 12px);top:14px}
-.paint{background-image:url(visions.webp);background-size:500% 300%;background-position:var(--pos);display:block;aspect-ratio:1;transform:scale(1.025)}
-#picture{width:100%;position:relative;overflow:hidden;flex:1 1 auto;min-height:26vh;max-height:55vh;mask-image:linear-gradient(black 60%,transparent)}
-#picture .paint{position:absolute;width:max(100%,55vh);left:50%;margin-left:min(-50%,-27.5vh);top:50%;translate:0 -50%;transition:scale .8s}
-#picture:hover .paint{scale:1.075}
-@keyframes bloom{from{opacity:.15;transform:scale(1.17)}}
+#picture{display:flex;align-items:center;justify-content:space-between;padding:0 9%;height:23vh;flex:none;position:relative;overflow:hidden}
+#picture b{font:italic min(10vh,6vw) Georgia;letter-spacing:-.05em}
+#picture span{font-size:14px;letter-spacing:.2em}
 article{padding:0 9%;margin:auto 0;position:relative;pointer-events:none}
 small{font-size:clamp(13px,1.1vw,21px);letter-spacing:.14em;color:#ffceab}
 h1{font:700 min(2.7vw + 2px,5vh)/1.36 "Songti TC","Noto Serif CJK TC",serif;white-space:pre-line;margin:.36em 0 .55em;letter-spacing:.04em;text-wrap:balance}
@@ -53,17 +51,39 @@ dialog::backdrop{background:#0c0618dd;backdrop-filter:blur(12px)}
  h1{font-size:30px}#gallery{grid-template-columns:repeat(3,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-play-state:paused!important}}
+
+aside{color:#343348;box-shadow:none}
+.memory aside{color:#f4ecdf}
+section{padding:8vh 0 1vh}
+header{background:none;padding:2vh 7%}
+header button,.fold #tab{background:transparent;color:inherit;backdrop-filter:none}
+.fold #tab{background:#faf2eb;color:#343348}
+button:hover,small{color:#956059}
+.memory small,.memory button:hover{color:#afbeda}
+#picture{border-bottom:1px solid #77758940;margin:0 9%;padding:0}
+#picture b,#picture span{position:relative;z-index:1}
+article{padding:3vh 9%;margin:2vh 0 auto}
+h1{font-weight:500;font-size:clamp(26px,2.45vw,48px);letter-spacing:.01em}
+p{font-size:clamp(16px,1.26vw,26px);opacity:.85}
+#open:before,#veil:after{display:none}
+footer{margin:0 9%;padding:1.6vh 0;border-top:1px solid #77758940}
+dialog{background:#fffaf5;color:#343348;border-radius:5px;width:min(85vw,850px)}
+dialog::backdrop{background:#201e325e;backdrop-filter:blur(5px)}
+#gallery{clear:both;grid-template-columns:repeat(3,1fr);gap:4px}
+#gallery button{padding:2.5vh 0;font-size:clamp(14px,1.3vw,22px);border-radius:0}
+#gallery button:is(:hover,:focus-visible,[aria-current=true]){outline:1px solid currentColor;outline-offset:-5px}
+#dismiss{margin-bottom:2vh}
 </style>
 <main></main>
 <aside>
 <header><button id="tab" aria-expanded="true" aria-label="切換重點側欄">⇥</button><button id="full" aria-label="全螢幕">⛶</button></header>
 <section>
-<button id="picture" aria-label="打開圖像目錄"><span class="paint"></span><span id="veil"></span></button>
+<button id="picture" aria-label="打開章節目錄"><b></b><span>目錄　↗</span><span id="veil"></span></button>
 <article aria-live="polite"><small></small><h1></h1><div id="points"></div></article>
-<footer><button id="prev" aria-label="上一段">←</button><button id="open" aria-label="圖像目錄"></button><button id="next" aria-label="下一段">→</button></footer>
+<footer><button id="prev" aria-label="上一段">←</button><button id="open" aria-label="章節目錄"></button><button id="next" aria-label="下一段">→</button></footer>
 </section>
 </aside>
-<dialog aria-label="圖像目錄"><button id="dismiss" aria-label="關閉">×</button><div id="gallery"></div></dialog>
+<dialog aria-label="章節目錄"><button id="dismiss" aria-label="關閉">×</button><div id="gallery"></div></dialog>
 <script>
 const cues=[
  ['書架','index','呂沛珍　／　資管三','換個位置\n看世界','青少年幻想小說《HQU 7.1》','童詩集《何為事實》'],
@@ -85,14 +105,12 @@ const cues=[
 const $=id=>document.getElementById(id)
 const gallery=document.querySelector('dialog'), frames=new Map()
 let current=0
-const inks=['#471d36','#0d1940','#2f1023','#191437','#0a3035','#101435','#541d3b','#1d2450','#211226','#472234','#1b2345','#102345','#4e1e30','#551924','#4a2033']
-function position(i){
- return (i%5)*25+'% '+Math.floor(i/5)*50+'%'
-}
+const inks=['#f9eee4','#e0e6ef','#e7e9f0','#e2e6f2','#dfebea','#191d38','#fce6df','#fbe4d6','#f9ddcf','#f3dfe6','#e1e9fb','#ffe2da','#dedff5','#f3eee6','#f7e5df']
 cues.forEach(([name],i)=>{
  const button=document.createElement('button')
- button.style.setProperty('--pos',position(i))
- button.innerHTML='<span class="paint"></span><b>'+name+'</b>'
+ button.style.background=inks[i]
+ if(i===5)button.style.color='white'
+ button.textContent=name
  button.onclick=()=>{gallery.close();go(i)}
  $('gallery').append(button)
 })
@@ -210,11 +228,7 @@ function showCue(i){
   return p
  }))
  document.body.style.setProperty('--ink',inks[i])
- $('picture').style.setProperty('--pos',position(i))
- const paint=$('picture').firstElementChild
- paint.style.animation='none'
- void paint.offsetWidth
- paint.style.animation='bloom .7s ease-out'
+ $('picture').firstElementChild.textContent=String(i+1).padStart(2,'0')
  $('open').textContent=String(i+1).padStart(2,'0')+' / '+cues.length
  Array.from($('gallery').children).forEach((button,j)=>button.setAttribute('aria-current',i===j))
  $('prev').disabled=i===0
