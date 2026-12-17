@@ -10,44 +10,60 @@ main,aside,iframe{position:fixed;inset:0}
 main{right:var(--panel)}
 iframe{position:absolute;width:100%;height:100%;border:0;visibility:hidden}
 iframe.live{visibility:visible}
-aside{left:auto;width:var(--panel);background:linear-gradient(145deg,#353054,#16132c 78%);box-shadow:-5px 0 28px #19112330;transition:transform .35s}
+aside{left:auto;width:var(--panel);background:var(--ink);transition:transform .4s,background .7s}
 .fold main{right:0}
 .fold aside{transform:translateX(100%)}
-section{height:100%;display:flex;flex-direction:column;padding:5vh 10%;overflow:auto}
-header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header{letter-spacing:.14em;color:#ffdda7;font-size:14px}
-article{margin:auto 0;padding:30px 0;position:relative}
-small{color:#ffcb92;letter-spacing:.16em;font-size:clamp(14px,1.15vw,22px)}
-h1{font:700 clamp(30px,2.75vw,60px)/1.45 "Songti TC","Noto Serif CJK TC",serif;margin:.42em 0 .85em;white-space:pre-line}
-p{font-size:clamp(17px,1.32vw,28px);line-height:1.75;margin:.6em 0;letter-spacing:.04em}
-button,select{cursor:pointer;color:inherit;background:transparent;border:1px solid #ffefd452;border-radius:32px;padding:8px 13px;font:inherit}
-button:hover,button:focus-visible,select:hover{background:#ffffff22}
-button:disabled{opacity:.3}
-footer button{font-size:22px}
-select{min-width:0;max-width:60%;font-size:14px}
-option{color:#231c37;background:#fff5df}
-#tab{position:absolute;right:100%;top:46%;background:#24203e;border-radius:20px 0 0 20px;padding:16px 8px}
-#veil{display:none;position:absolute;inset:0;overflow:hidden;background:linear-gradient(#18132a60,#100e25db 63%),url("圖片/小說封面.png") 52% 62%/auto 130% no-repeat}
+section{height:100%;display:flex;flex-direction:column;overflow:auto;scrollbar-width:none}
+section::-webkit-scrollbar{display:none}
+button{cursor:pointer;background:none;color:inherit;border:0;font:inherit;padding:0}
+button:disabled{opacity:.28}
+button:hover{color:white}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+header{position:absolute;inset:0 0 auto;z-index:2;padding:1.7vh 5%;background:linear-gradient(#100a2380,transparent);pointer-events:none}
+header button,.fold #tab{pointer-events:auto;background:#1c102870;border-radius:50%;width:38px;height:38px;color:white;font-size:21px;backdrop-filter:blur(9px)}
+.fold #tab{position:absolute;right:calc(100% + 12px);top:14px}
+.paint{background-image:url(visions.webp);background-size:500% 300%;background-position:var(--pos);display:block;aspect-ratio:1;transform:scale(1.025)}
+#picture{width:100%;position:relative;overflow:hidden;flex:1 1 auto;min-height:26vh;max-height:55vh;mask-image:linear-gradient(black 60%,transparent)}
+#picture .paint{position:absolute;width:max(100%,55vh);left:50%;margin-left:min(-50%,-27.5vh);top:50%;translate:0 -50%;transition:scale .8s}
+#picture:hover .paint{scale:1.075}
+@keyframes bloom{from{opacity:.15;transform:scale(1.17)}}
+article{padding:0 9%;margin:auto 0;position:relative;pointer-events:none}
+small{font-size:clamp(13px,1.1vw,21px);letter-spacing:.14em;color:#ffceab}
+h1{font:700 min(2.7vw + 2px,5vh)/1.36 "Songti TC","Noto Serif CJK TC",serif;white-space:pre-line;margin:.36em 0 .55em;letter-spacing:.04em;text-wrap:balance}
+p{font-size:clamp(16px,1.3vw,26px);line-height:1.6;margin:.32em 0;text-wrap:pretty}
+footer{padding:2vh 8%;flex:none}
+footer button{font:26px Georgia;min-height:42px;min-width:42px}
+#open{font:italic 16px Georgia;letter-spacing:.12em}
+#open:before{content:'✦';padding-right:10px;color:#ffc198}
+dialog{width:min(90vw,108vh);padding:2.4vmin;background:#140f20;color:#fff1dd;border:0;border-radius:14px}
+dialog::backdrop{background:#0c0618dd;backdrop-filter:blur(12px)}
+#gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:1vmin}
+#gallery button{position:relative;overflow:hidden;border-radius:5px}
+#gallery button:is(:hover,:focus-visible,[aria-current=true]){outline:2px solid #ffcf93}
+#gallery b{position:absolute;inset:auto 0 0;padding:24% 0 6%;background:linear-gradient(transparent,#10071ee6);font-size:clamp(13px,1.2vw,22px)}
+#dismiss{float:right;font-size:24px;margin-bottom:1vh;width:36px}
+#veil{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .memory #veil{display:block}
 #veil span{position:absolute;animation:drift 13s linear infinite;opacity:0;color:#e0dcff}
 @keyframes drift{0%{transform:translateY(12vh) scale(.7)}45%{opacity:.43}100%{transform:translateY(-22vh) scale(1.4)}}
 #veil:after{content:"";position:absolute;inset:0;background:radial-gradient(#ffdcae 1px,transparent 2px) 0 0/79px 107px,radial-gradient(#ffe8a9 1px,transparent 2px) 0 0/113px 61px;opacity:.55;animation:glow 4s infinite alternate}
 @keyframes glow{to{transform:translateY(-12px);opacity:.15}}
-section{position:relative}
-.memory article{margin-top:auto;margin-bottom:6vh;text-shadow:0 2px 10px #101024}
-@media(max-width:760px){body{--panel:min(85vw,360px)}main{right:0}}
+@media(max-width:760px){
+ body{--panel:min(85vw,360px)}main{right:0}
+ h1{font-size:30px}#gallery{grid-template-columns:repeat(3,1fr)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-play-state:paused!important}}
 </style>
 <main></main>
 <aside>
-<div id="veil"></div>
-<button id="tab" aria-expanded="true" aria-label="切換重點側欄">›</button>
+<header><button id="tab" aria-expanded="true" aria-label="切換重點側欄">⇥</button><button id="full" aria-label="全螢幕">⛶</button></header>
 <section>
-<header>兒童文學期末創作<button id="full" aria-label="全螢幕">⛶</button></header>
+<button id="picture" aria-label="打開圖像目錄"><span class="paint"></span><span id="veil"></span></button>
 <article aria-live="polite"><small></small><h1></h1><div id="points"></div></article>
-<footer><button id="prev" aria-label="上一段">←</button><select aria-label="跳至段落"></select><button id="next" aria-label="下一段">→</button></footer>
+<footer><button id="prev" aria-label="上一段">←</button><button id="open" aria-label="圖像目錄"></button><button id="next" aria-label="下一段">→</button></footer>
 </section>
 </aside>
+<dialog aria-label="圖像目錄"><button id="dismiss" aria-label="關閉">×</button><div id="gallery"></div></dialog>
 <script>
 const cues=[
  ['書架','index','呂沛珍　／　資管三','換個位置\n看世界','青少年幻想小說《HQU 7.1》','童詩集《何為事實》'],
@@ -67,9 +83,24 @@ const cues=[
  ['尾聲','index','謝謝聆聽','換個位置，\n你看見了什麼？','從 AI 的眼睛看人類','從孩子的眼睛看世界']
 ]
 const $=id=>document.getElementById(id)
-const select=document.querySelector('select'), frames=new Map()
+const gallery=document.querySelector('dialog'), frames=new Map()
 let current=0
-cues.forEach(([name],i)=>select.add(new Option(name,i)))
+const inks=['#471d36','#0d1940','#2f1023','#191437','#0a3035','#101435','#541d3b','#1d2450','#211226','#472234','#1b2345','#102345','#4e1e30','#551924','#4a2033']
+function position(i){
+ return (i%5)*25+'% '+Math.floor(i/5)*50+'%'
+}
+cues.forEach(([name],i)=>{
+ const button=document.createElement('button')
+ button.style.setProperty('--pos',position(i))
+ button.innerHTML='<span class="paint"></span><b>'+name+'</b>'
+ button.onclick=()=>{gallery.close();go(i)}
+ $('gallery').append(button)
+})
+$('picture').onclick=$('open').onclick=()=>{
+ gallery.showModal()
+ $('gallery').children[current].focus()
+}
+$('dismiss').onclick=()=>gallery.close()
 '鐵窗花 玻璃彈珠裡的雲 影子 失眠鯨魚 發酵夢境 生鏽鑰匙 粉筆灰 走廊盡頭 空蕩泳池 折疊黃昏 下午四點 未寄出的信'.split(' ').forEach((word,i)=>{
  const span=document.createElement('span')
  span.textContent=word
@@ -136,6 +167,9 @@ function makeFrame(page){
  frame.onload=async()=>{
   const doc=frame.contentDocument
   if(!doc)return
+  const style=doc.createElement('style')
+  style.textContent='html,body{scrollbar-width:none}::-webkit-scrollbar{display:none}'
+  doc.head.append(style)
   doc.addEventListener('keydown',keys,true)
   doc.addEventListener('click',e=>{
    const link=e.target.closest('a')
@@ -175,20 +209,27 @@ function showCue(i){
   p.textContent=text
   return p
  }))
- select.value=i
+ document.body.style.setProperty('--ink',inks[i])
+ $('picture').style.setProperty('--pos',position(i))
+ const paint=$('picture').firstElementChild
+ paint.style.animation='none'
+ void paint.offsetWidth
+ paint.style.animation='bloom .7s ease-out'
+ $('open').textContent=String(i+1).padStart(2,'0')+' / '+cues.length
+ Array.from($('gallery').children).forEach((button,j)=>button.setAttribute('aria-current',i===j))
  $('prev').disabled=i===0
  $('next').disabled=i===cues.length-1
 }
 function fold(){
  const closed=document.body.classList.toggle('fold')
- $('tab').textContent=closed?'‹':'›'
+ $('tab').textContent=closed?'⇤':'⇥'
  $('tab').setAttribute('aria-expanded',!closed)
  document.querySelector('section').inert=closed
  const id=cues[current][1].split(':')[1]
  if(id?.startsWith('p'))positionPage(frames.get('poems'))
 }
 function keys(e){
- if(e.target.matches('select,input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return
+ if(gallery.open||e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return
  const action={PageDown:()=>go(current+1),PageUp:()=>go(current-1),b:fold,f:()=>$('full').click()}[e.key]
  if(action){e.preventDefault();e.stopPropagation();if(!e.repeat)action()}
 }
@@ -196,7 +237,7 @@ document.addEventListener('keydown',keys)
 $('tab').onclick=fold
 $('prev').onclick=()=>go(current-1)
 $('next').onclick=()=>go(current+1)
-select.onchange=()=>{go(Number(select.value));select.blur()}
+
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 go(0)
