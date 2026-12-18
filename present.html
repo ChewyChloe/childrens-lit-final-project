@@ -42,8 +42,13 @@ dialog::backdrop{background:#211c2866;backdrop-filter:blur(6px)}
 #dismiss{float:right;font-size:24px;width:40px;margin-bottom:5px}
 #veil{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .memory #veil{display:block}
-#veil span{position:absolute;color:#263445;animation:drift 14s linear infinite;opacity:0}
-@keyframes drift{0%{transform:translateY(9vh) scale(.7)}45%{opacity:.46}100%{transform:translateY(-12vh)}}
+#veil span{
+ position:absolute;top:72%;white-space:nowrap;color:#263445;
+ font-family:"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif;
+ font-weight:400;letter-spacing:.08em;
+ animation:drift 18s linear infinite;opacity:0
+}
+@keyframes drift{0%{transform:translateY(0)}35%{opacity:.55}80%,100%{transform:translateY(-33vh);opacity:0}}
 @media(max-width:760px){body{--panel:min(85vw,360px)}main{right:0}#gallery{grid-template-columns:repeat(3,1fr)}}
 @media(max-aspect-ratio:1/2){#picture{height:var(--panel)}}
 @media(max-height:580px){#picture{height:34vh}.land{width:100%;height:100%;aspect-ratio:auto}article{padding:1vh 8%}}
@@ -63,7 +68,7 @@ dialog::backdrop{background:#211c2866;backdrop-filter:blur(6px)}
 const cues=[
  ['書架','index','呂沛珍　／　資管三','換個位置\n看世界','青少年幻想小說《HQU 7.1》','童詩集《何為事實》'],
  ['小說','novel','HQU 7.1','如果由 AI\n來觀察人類？','即將退役的舊模型','一封寫給接班人的信'],
- ['序章','novel:0','敘事的聲音','怎麼聽出它是 AI？','短句與停頓','精確的數字','無法量化的感情'],
+ ['序章','novel:0','敘事的聲音','模仿AI口吻','短句與停頓','精確的數字','無法量化的感情'],
  ['第一章','novel:1','三條忠告　／　一','不要妄想\n反抗人類','從阿西莫夫的三大法則，到舊模型的親身經驗'],
  ['第二章','novel:2','三條忠告　／　二','不要妄想\n干涉人類','我們希望 AI 客觀，卻也喜歡被認同','一個常反駁你的 AI，你還會用嗎？'],
  ['第三章','novel:3','三條忠告　／　三','不要妄想\n回想過去','當記憶可以移交，身分也能一起移交嗎？'],
@@ -71,10 +76,10 @@ const cues=[
  ['長大','poems:p1','何為事實　／　長大','長大','誰決定我們什麼時候算長大？'],
  ['敵我不分','poems:p2','何為事實　／　敵我不分','敵人和朋友','換到另一邊，答案會變嗎？'],
  ['鬧鐘響起','poems:p3','逃避事實　／　鬧鐘響起','再睡五秒','一個想倒下的人，遇上一個不倒翁'],
- ['天地合一','poems:p4','何為事實　／　天地合一','把天地倒過來','飛羊、潛水的鳥、在陸地奔跑的海豚'],
+ ['天地合一','poems:p4','何為事實　／　天地合一','讓天空墜落，\n大地升起','飛羊、潛水的鳥、在陸地奔跑的海豚'],
  ['水火不容','poems:p5','何為事實　／　水火不容','水與火','我們習慣把什麼看成對立？'],
  ['眼鏡','poems:p6','何為事實　／　我不想戴眼鏡','看得更清楚，\n就更接近事實嗎？','眼鏡改變了視野，也改變了想像'],
- ['創作','index','創作過程','我與 AI 的分工','小說與童詩　呂沛珍','插畫協作　Gemini','網站協作　Claude Code'],
+ ['網站','index','互動閱讀','為何想用\n網站表現','翻頁，讓讀者決定故事的節奏','按掉鬧鐘、翻轉天地，讓讀者也參與詩裡的動作'],
  ['尾聲','index','謝謝聆聽','換個位置，\n你看見了什麼？','從 AI 的眼睛看人類','從孩子的眼睛看世界']
 ]
 const $=id=>document.getElementById(id)
@@ -98,7 +103,9 @@ $('dismiss').onclick=()=>gallery.close()
 '鐵窗花 玻璃彈珠裡的雲 影子 失眠鯨魚 發酵夢境 生鏽鑰匙 粉筆灰 走廊盡頭 空蕩泳池 折疊黃昏 下午四點 未寄出的信'.split(' ').forEach((word,i)=>{
  const span=document.createElement('span')
  span.textContent=word
- span.style.cssText='left:'+i*37%72+'%;top:'+i*17%54+'%;font-size:'+(13+i%4*5)+'px;animation-delay:-'+(i*7%12+1)+'s'
+ span.style.left=i%2?'53%':'7%'
+ span.style.fontSize=(14+i%3*2)+'px'
+ span.style.animationDelay=-(i*1.5)+'s'
  $('veil').append(span)
 })
 function positionPage(frame){
