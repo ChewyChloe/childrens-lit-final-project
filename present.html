@@ -67,6 +67,7 @@ dialog::backdrop{background:#211c2866;backdrop-filter:blur(6px)}
 <script>
 const cues=[
  ['書架','index','呂沛珍　／　資管三','換個位置\n看世界','青少年幻想小說《HQU 7.1》','童詩集《何為事實》'],
+ ['網站','index','互動閱讀','以網站形式呈現','跳脫傳統紙本框架，讓讀者自主決定故事的節奏，並親身參與童詩與故事的具象化與實現','小說與童詩　呂沛珍','插畫協作　　Gemini','網站協作　　Claude Code'],
  ['小說','novel','HQU 7.1','如果由 AI\n來觀察人類？','即將退役的舊模型','一封寫給接班人的信'],
  ['序章','novel:0','敘事的聲音','模仿AI口吻','短句與停頓','精確的數字','無法量化的感情'],
  ['第一章','novel:1','三條忠告　／　一','不要妄想\n反抗人類','從阿西莫夫的三大法則，到舊模型的親身經驗','模型更新與汰換','人工智慧是否應享有權利'],
@@ -79,13 +80,15 @@ const cues=[
  ['天地合一','poems:p4','何為事實　／　天地合一','讓天空墜落，\n大地升起','飛羊、潛水的鳥、在陸地奔跑的海豚'],
  ['水火不容','poems:p5','何為事實　／　水火不容','水與火','我們習慣把什麼看成對立？'],
  ['眼鏡','poems:p6','何為事實　／　我不想戴眼鏡','看得更清楚，\n就更接近事實嗎？','眼鏡改變了視野，也改變了想像'],
- ['網站','index','互動閱讀','以網站形式呈現','跳脫傳統紙本框架，讓讀者自主決定故事的節奏，並親身參與童詩與故事的具象化與實現','小說與童詩　呂沛珍','插畫協作　　Gemini','網站協作　　Claude Code'],
  ['尾聲','index','謝謝聆聽','換個位置，\n你看見了什麼？','從 AI 的眼睛看人類','從孩子的眼睛看世界']
 ]
 const $=id=>document.getElementById(id)
 const gallery=document.querySelector('dialog'), frames=new Map()
 let current=0
-function landscape(i){
+// 圖集依原始章節順序排列，網站介紹使用書桌插畫
+const artworkOrder=[0,13,1,2,3,4,5,6,7,8,9,10,11,12,14]
+function landscape(index){
+ const i=artworkOrder[index]
  return (i%5)*25+'% '+Math.floor(i/5)*50+'%'
 }
 cues.forEach(([name],i)=>{
