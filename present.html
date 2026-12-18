@@ -175,12 +175,12 @@ function makeFrame(page){
    e.stopPropagation()
    go(i)
   },true)
-  await doc.fonts.ready
+  if(page==='poems')await doc.fonts.ready
   followReading(frame,page)
   frame.ready=true
   positionPage(frame)
  }
- frame.src=page+'.html'
+ frame.src=page==='novel'?'novel.html?v=first-render':page+'.html'
  document.querySelector('main').append(frame)
  return frame
 }

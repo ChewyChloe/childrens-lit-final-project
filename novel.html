@@ -11,7 +11,7 @@
 <meta name="application-name" content="呂沛珍的作品">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@100;400;500;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@100;400;500;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* 直排書：右翻（由左往右翻頁），桌機雙頁、手機單頁 */
   :root{
@@ -1378,7 +1378,12 @@ Simon或許還在嗎？他以前總喜歡和我談論家裡的瑣事。比如他
   let rt, pendingKeep = false;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => layout(true), 250); });
 
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => layout(false));
+  // 先用可用字型顯示書本，網路字型載入後再保留閱讀位置重排。
+  layout(false);
+  document.fonts?.addEventListener('loadingdone', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => layout(true), 250);
+  });
 })();
 </script>
 </body>
