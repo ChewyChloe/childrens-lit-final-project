@@ -48,6 +48,9 @@ dialog::backdrop{background:#211c2866;backdrop-filter:blur(6px)}
 @media(max-aspect-ratio:1/2){#picture{height:var(--panel)}}
 @media(max-height:580px){#picture{height:34vh}.land{width:100%;height:100%;aspect-ratio:auto}article{padding:1vh 8%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-play-state:paused!important}}
+ .credits #picture{height:min(var(--panel),38vh)}
+ .credits #points p + p{font-size:clamp(15px,1.16vw,23px);margin:0;line-height:1.55}
+ .credits #points p:nth-child(2){margin-top:1em}
 </style>
 <main></main>
 <aside>
@@ -74,7 +77,7 @@ const cues=[
  ['天地合一','poems:p4','何為事實　／　天地合一','讓天空墜落，\n大地升起','飛羊、潛水的鳥、在陸地奔跑的海豚'],
  ['水火不容','poems:p5','何為事實　／　水火不容','水與火','我們習慣把什麼看成對立？'],
  ['眼鏡','poems:p6','何為事實　／　我不想戴眼鏡','看得更清楚，\n就更接近事實嗎？','眼鏡改變了視野，也改變了想像'],
- ['網站','index','互動閱讀','以網站形式呈現','跳脫傳統紙本框架，讓讀者自主決定故事的節奏，並親身參與童詩與故事的具象化與實現'],
+ ['網站','index','互動閱讀','以網站形式呈現','跳脫傳統紙本框架，讓讀者自主決定故事的節奏，並親身參與童詩與故事的具象化與實現','小說與童詩　呂沛珍','插畫協作　　Gemini','網站協作　　Claude Code'],
  ['尾聲','index','謝謝聆聽','換個位置，\n你看見了什麼？','從 AI 的眼睛看人類','從孩子的眼睛看世界']
 ]
 const $=id=>document.getElementById(id)
@@ -195,6 +198,7 @@ function go(i){
 function showCue(i){
  current=i
  const [,route,label,title,...points]=cues[i]
+ document.body.classList.toggle('credits',cues[i][0]==='網站')
  document.body.classList.toggle('memory',route==='novel:3')
  document.querySelector('small').textContent=label
  document.querySelector('h1').textContent=title
