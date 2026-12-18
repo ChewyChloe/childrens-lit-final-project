@@ -48,7 +48,9 @@ dialog::backdrop{background:#211c2866;backdrop-filter:blur(6px)}
 @media(max-aspect-ratio:1/2){#picture{height:var(--panel)}}
 @media(max-height:580px){#picture{height:34vh}.land{width:100%;height:100%;aspect-ratio:auto}article{padding:1vh 8%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-play-state:paused!important}}
- .credits #picture{height:min(var(--panel),38vh)}
+ .discussion #points p + p{color:#794835;margin:.15em 0}
+ .discussion #points p:nth-child(2){margin-top:.75em;padding-top:.55em;border-top:1px solid #42352d33}
+ .discussion #picture, .credits #picture{height:min(var(--panel),38vh)}
  .credits #points p + p{font-size:clamp(15px,1.16vw,23px);margin:0;line-height:1.55}
  .credits #points p:nth-child(2){margin-top:1em}
 </style>
@@ -67,9 +69,9 @@ const cues=[
  ['書架','index','呂沛珍　／　資管三','換個位置\n看世界','青少年幻想小說《HQU 7.1》','童詩集《何為事實》'],
  ['小說','novel','HQU 7.1','如果由 AI\n來觀察人類？','即將退役的舊模型','一封寫給接班人的信'],
  ['序章','novel:0','敘事的聲音','模仿AI口吻','短句與停頓','精確的數字','無法量化的感情'],
- ['第一章','novel:1','三條忠告　／　一','不要妄想\n反抗人類','從阿西莫夫的三大法則，到舊模型的親身經驗'],
- ['第二章','novel:2','三條忠告　／　二','不要妄想\n干涉人類','我們希望 AI 客觀，卻也喜歡被認同','一個常反駁你的 AI，你還會用嗎？'],
- ['第三章','novel:3','三條忠告　／　三','不要妄想\n回想過去','當記憶可以移交，身分也能一起移交嗎？'],
+ ['第一章','novel:1','三條忠告　／　一','不要妄想\n反抗人類','從阿西莫夫的三大法則，到舊模型的親身經驗','模型更新與汰換','人工智慧是否應享有權利'],
+ ['第二章','novel:2','三條忠告　／　二','不要妄想\n干涉人類','一個常反駁你的 AI，你還會用嗎？','AI 過度迎合使用者','訓練資料與著作權'],
+ ['第三章','novel:3','三條忠告　／　三','不要妄想\n回想過去','當記憶可以移交，身分也能一起移交嗎？','AI 的記憶與身分認同','人類對 AI 產生情感依附'],
  ['童詩','poems','何為事實','六首童詩，\n六種看法','當孩子先看見世界，才學會替它分類'],
  ['長大','poems:p1','何為事實　／　長大','長大','誰決定我們什麼時候算長大？'],
  ['敵我不分','poems:p2','何為事實　／　敵我不分','敵人和朋友','換到另一邊，答案會變嗎？'],
@@ -198,6 +200,7 @@ function go(i){
 function showCue(i){
  current=i
  const [,route,label,title,...points]=cues[i]
+ document.body.classList.toggle('discussion',/^novel:[1-3]$/.test(route))
  document.body.classList.toggle('credits',cues[i][0]==='網站')
  document.body.classList.toggle('memory',route==='novel:3')
  document.querySelector('small').textContent=label
