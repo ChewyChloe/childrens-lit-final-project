@@ -188,16 +188,23 @@
   @media (prefers-reduced-motion:reduce){.scene,.veil{transition:none}}
   .presentation-link{
     position:fixed;top:16px;right:16px;z-index:12;
-    padding:8px 14px;border-radius:24px;background:#fffaf0eb;
-    color:#574354;text-decoration:none;font:500 14px sans-serif;
+    padding:10px;border-radius:50%;background:#fffaf0eb;
+    color:#574354;text-decoration:none;
     box-shadow:0 2px 8px #56395920;
   }
+  .presentation-link svg{display:block}
   .presentation-link:hover{background:white}
-  @media(max-width:600px){.presentation-link{top:8px;right:8px;font-size:12px;padding:6px 9px}}
+  @media(max-width:600px){.presentation-link{top:8px;right:8px}}
 </style>
 </head>
 <body>
-<a class="presentation-link" href="present.html" hidden>簡報模式 ↗</a>
+<a class="presentation-link" href="present.html" hidden aria-label="開啟簡報" title="開啟簡報">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 4h20M4 4v12h16V4M12 16v3m-4 2 4-2 4 2"/>
+    <path d="M10 7.5v5l4-2.5z" fill="currentColor" stroke-width="1"/>
+  </svg>
+</a>
 <script>
   if (window.self === window.top) document.querySelector('.presentation-link').hidden = false;
 </script>
