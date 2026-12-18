@@ -219,7 +219,14 @@ function fold(){
 }
 function keys(e){
  if(gallery.open||e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return
- const action={PageDown:()=>go(current+1),PageUp:()=>go(current-1),b:fold,f:()=>$('full').click()}[e.key]
+ if(e.target.ownerDocument===frames.get('novel')?.contentDocument && ['ArrowLeft','ArrowRight'].includes(e.key))return
+ const forward=()=>go(current+1)
+ const backward=()=>go(current-1)
+ const action=new Map([
+  [' ',forward],['ArrowRight',forward],['PageDown',forward],
+  ['ArrowLeft',backward],['PageUp',backward],
+  ['b',fold],['f',()=>$('full').click()]
+ ]).get(e.key)
  if(action){e.preventDefault();e.stopPropagation();if(!e.repeat)action()}
 }
 document.addEventListener('keydown',keys)
